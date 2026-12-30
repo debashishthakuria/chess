@@ -10,7 +10,7 @@ const POLL_MS = 1000;
 const PING_MS = 8000;
 const PRESENT_MS = 22000;
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = '4';
+const BUILD = '5';
 
 const el = (id) => document.getElementById(id);
 
@@ -223,7 +223,13 @@ function pieceMarkup(key) {
 
 /* ---------- designs ---------- */
 function renderThemeCards() {
-  const box = el('themeCards');
+  for (const boxId of ['themeCards', 'themeCardsGame']) {
+    const box = el(boxId);
+    if (box) fillThemeBox(box);
+  }
+}
+
+function fillThemeBox(box) {
   box.innerHTML = '';
   for (const t of THEMES) {
     const b = document.createElement('button');
@@ -890,6 +896,11 @@ el('joinCode').addEventListener('input', (e) => {
   e.target.value = e.target.value.toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 6);
 });
 el('joinCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinRoom(el('joinCode').value); });
+el('btnTheme').addEventListener('click', () => {
+  renderThemeCards();
+  el('themeModal').classList.add('show');
+});
+el('themeClose').addEventListener('click', () => el('themeModal').classList.remove('show'));
 el('btnFlip').addEventListener('click', () => { G.orient = G.orient === 'w' ? 'b' : 'w'; G.ranksSig = null; render(); });
 el('btnUndo').addEventListener('click', () => {
   if (G.mode === 'host' || G.mode === 'guest' || G.over) return;

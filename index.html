@@ -335,6 +335,7 @@
         <button class="sideBtn" id="btnSound" title="Sound">♪</button>
         <button class="sideBtn" id="btnHaptic" title="Vibrate">📳</button>
         <button class="sideBtn" id="btnFlip" title="Flip board">⇅</button>
+        <button class="sideBtn" id="btnTheme" title="Design">◧</button>
       </div>
       <div class="movesList" id="moves"></div>
     </div>
@@ -348,7 +349,7 @@
 
   <footer>
     Move validation by chess.js (MIT). Piece art by Colin M.L. Burnett (CC BY-SA 3.0), via Lichess.<br>
-    <span id="buildStamp">build 4</span>
+    <span id="buildStamp">build 5</span>
   </footer>
 </div>
 
@@ -360,6 +361,15 @@
     <div class="secHead" style="margin:6px 0 2px"><h2>Computer</h2><span class="secNote">four levels</span></div>
     <div id="levelBtns" class="stack"></div>
     <button class="btn ghost" id="playCancel"><span>Cancel</span></button>
+  </div>
+</div>
+
+<div class="modal" id="themeModal">
+  <div class="box stack">
+    <h3>Design</h3>
+    <p>Switching keeps the position.</p>
+    <div class="cards" id="themeCardsGame"></div>
+    <button class="btn ghost" id="themeClose"><span>Close</span></button>
   </div>
 </div>
 
@@ -382,6 +392,6 @@
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>
