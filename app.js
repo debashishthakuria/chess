@@ -7,7 +7,7 @@ const POLL_MS = 1000;
 const PING_MS = 8000;
 const PRESENT_MS = 22000;
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = '8';
+const BUILD = '9';
 
 const el = (id) => document.getElementById(id);
 const setText = (n, v) => { if (n && n.textContent !== v) n.textContent = v; };
@@ -18,9 +18,9 @@ const setText = (n, v) => { if (n && n.textContent !== v) n.textContent = v; };
    a different weight, corner radius and palette per design.
    ============================================================ */
 const STYLES = {
-  paper: { light: '#ffffff', dark: '#27324a', lineLight: '#27324a', lineDark: '#27324a', sw: 3.4, r: 4 },
-  night: { light: '#f2eee3', dark: '#2c3644', lineLight: '#a9bcb0', lineDark: '#0d131a', sw: 2.6, r: 10 },
-  clay: { light: '#fdf2e4', dark: '#5c3623', lineLight: '#a5502f', lineDark: '#2c1a11', sw: 3, r: 1 },
+  paper: { light: '#ffffff', dark: '#27324a', lineLight: '#27324a', lineDark: '#111a2c', sw: 3.6, r: 4 },
+  night: { light: '#f6f2e8', dark: '#1b2530', lineLight: '#1b2530', lineDark: '#d7e0da', sw: 3, r: 10 },
+  clay: { light: '#fdf2e4', dark: '#5c3623', lineLight: '#a5502f', lineDark: '#f7e3d2', sw: 3.2, r: 1 },
 };
 
 function shape(type, r) {
@@ -71,9 +71,9 @@ function pieceSvg(key) {
 
 /* ---------- designs ---------- */
 const THEMES = [
-  { id: 'paper', name: 'Paper', desc: 'Light board, crisp outline pieces.', sw: ['#f0e9dc', '#b8cbb8', '#27324a'] },
-  { id: 'night', name: 'Night', desc: 'Dark room, soft green board.', sw: ['#d9d2c2', '#5f7f74', '#f2eee3'] },
-  { id: 'clay', name: 'Clay', desc: 'Warm board, terracotta pieces.', sw: ['#f2dfc9', '#c99a72', '#5c3623'] },
+  { id: 'paper', name: 'Paper', desc: 'Light board, crisp outline pieces.', sw: ['#b8cbb8', '#f0e9dc', '#27324a'] },
+  { id: 'night', name: 'Night', desc: 'Dark room, soft green board.', sw: ['#5f7f74', '#d9d2c2', '#1b2530'] },
+  { id: 'clay', name: 'Clay', desc: 'Warm board, terracotta pieces.', sw: ['#c99a72', '#f2dfc9', '#5c3623'] },
 ];
 
 /* ---------- state ---------- */
