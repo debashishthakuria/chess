@@ -7,7 +7,7 @@ const POLL_MS = 1000;
 const PING_MS = 8000;
 const PRESENT_MS = 22000;
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = '7';
+const BUILD = '8';
 
 const el = (id) => document.getElementById(id);
 const setText = (n, v) => { if (n && n.textContent !== v) n.textContent = v; };
@@ -34,8 +34,8 @@ function shape(type, r) {
         <rect x="39" y="35" width="22" height="33" rx="${r * 0.4}"/>
         <rect x="28" y="68" width="44" height="12" rx="${r}"/>`;
     case 'N':
-      return `<path d="M66 24c-13-4-24 2-28 13-3 8-1 15 4 19l-11 5-4 10 10 2 6-7 6 5 22 4c8 1 13-5 13-13V43c0-9-8-16-18-19z"/>
-        <circle cx="58" cy="36" r="2.6" fill="none"/>`;
+      return `<path d="M33 68c-4-13-1-24 8-30l4-8-2-9 9 6c9-4 17 1 19 9l11 5c3 2 2 7-2 8l-9 1c-1 8-4 14-8 18z"/>
+        <circle cx="55" cy="34" r="2.4" fill="none"/>`;
     case 'B':
       return `<path d="M50 14c12 11 18 21 18 30a18 18 0 0 1-36 0c0-9 6-19 18-30z"/>
         <path d="M50 27 L60 37" fill="none" stroke-width="4"/>
@@ -47,8 +47,8 @@ function shape(type, r) {
         <rect x="34" y="54" width="32" height="10" rx="${r * 0.5}"/>
         <rect x="28" y="68" width="44" height="12" rx="${r}"/>`;
     case 'K':
-      return `<rect x="46.5" y="8" width="7" height="17" rx="1.5"/>
-        <rect x="39" y="13" width="22" height="7" rx="1.5"/>
+      return `<rect x="45.5" y="6" width="9" height="20" rx="2"/>
+        <rect x="37" y="12" width="26" height="8" rx="2"/>
         <path d="M31 28 h38 l-5 17 h-28 z"/>
         <rect x="36" y="45" width="28" height="11" rx="${r * 0.5}"/>
         <rect x="28" y="68" width="44" height="12" rx="${r}"/>`;
