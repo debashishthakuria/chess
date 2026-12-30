@@ -1,155 +1,165 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="paper">
+<html lang="en" data-theme="night">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f7f5f1">
+<meta name="theme-color" content="#171533">
 <title>Chess</title>
 <style>
-  /* One layout, three palettes. A design only changes colours and pieces. */
+  /* One calm structure, three palettes. A design only changes colour and pieces. */
   :root{
-    --bg:#f7f5f1; --panel:#ffffff; --line:#e3ded4; --text:#1d2230; --muted:#7c8394;
-    --accent:#2f6f5e; --sqL:#f0e9dc; --sqD:#b8cbb8; --btn:#ffffff;
-    --radius:14px; --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    --shadow:0 2px 10px rgba(20,25,40,.07);
+    --bg:#171533; --card:#221f45; --card2:#2b2755; --line:#332e5e;
+    --text:#f4f2ff; --muted:#a6a1c8; --accent:#f5c451; --onAccent:#201b00;
+    --sqL:#cfc9e6; --sqD:#6b64a8; --btn:#221f45;
+    --radius:20px; --radiusSm:14px; --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --shadow:0 10px 24px rgba(10,8,30,.35);
   }
-  [data-theme="paper"]{ }
-  [data-theme="night"]{
-    --bg:#12161d; --panel:#1a202a; --line:#28313d; --text:#e8e6e0; --muted:#8d97a6;
-    --accent:#8fd3b6; --sqL:#d9d2c2; --sqD:#5f7f74; --btn:#1a202a;
-    --shadow:0 2px 12px rgba(0,0,0,.35);
+  [data-theme="night"]{ }
+  [data-theme="paper"]{
+    --bg:#f6f4fb; --card:#ffffff; --card2:#f0edf9; --line:#e4dff2;
+    --text:#211d3b; --muted:#6f6a8f; --accent:#f0a93b; --onAccent:#2a1d00;
+    --sqL:#f1ecf9; --sqD:#a9a2cf; --btn:#ffffff;
+    --shadow:0 10px 24px rgba(60,50,110,.12);
   }
   [data-theme="clay"]{
-    --bg:#f6ece4; --panel:#fff8f2; --line:#e6d3c6; --text:#3a2620; --muted:#8b6d60;
-    --accent:#a5502f; --sqL:#f2dfc9; --sqD:#c99a72; --btn:#fff8f2;
-    --shadow:0 2px 10px rgba(90,50,30,.10);
+    --bg:#1f1713; --card:#2b201a; --card2:#362a22; --line:#41312a;
+    --text:#f7ede4; --muted:#b39c8c; --accent:#e8a13c; --onAccent:#2a1600;
+    --sqL:#e8d6bf; --sqD:#a97b56; --btn:#2b201a;
+    --shadow:0 10px 24px rgba(0,0,0,.35);
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--font);
     -webkit-text-size-adjust:100%; overscroll-behavior:none}
   body{min-height:100vh; display:flex; flex-direction:column; align-items:center;
-    padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 6px); user-select:none}
-  .wrap{width:100%; max-width:520px; padding:0 14px 6px}
-  header{width:100%; max-width:520px; padding:16px 14px 10px; display:flex; align-items:baseline; justify-content:space-between}
-  h1{margin:0; font-size:19px; font-weight:700; letter-spacing:-.01em}
-  .tag{font-size:12px; color:var(--muted)}
+    padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 10px); user-select:none}
+  .wrap{width:100%; max-width:520px; padding:0 16px}
+  header{width:100%; max-width:520px; padding:18px 16px 6px; display:flex; align-items:center; justify-content:space-between}
+  h1{margin:0; font-size:20px; font-weight:700; letter-spacing:-.01em}
+  .tag{font-size:13px; color:var(--muted)}
   .screen{display:none}
-  .screen.show{display:block; animation:fade 150ms ease both}
-  @keyframes fade{from{opacity:0} to{opacity:1}}
+  .screen.show{display:block; animation:fade 160ms ease both}
+  @keyframes fade{from{opacity:0; transform:translateY(3px)} to{opacity:1; transform:none}}
   .hidden{display:none !important}
 
   /* home */
-  .lead{font-size:14px; color:var(--muted); margin:0 2px 16px; line-height:1.5}
-  .big{display:block; width:100%; text-align:left; background:var(--panel); border:1px solid var(--line);
-    border-radius:var(--radius); padding:16px 16px; margin-bottom:10px; font-family:inherit;
-    color:var(--text); font-size:16px; font-weight:600; box-shadow:var(--shadow); cursor:pointer}
-  .big small{display:block; font-weight:400; font-size:13px; color:var(--muted); margin-top:3px}
-  .big:active{transform:scale(.995)}
-  .big.primary{background:var(--accent); color:#fff; border-color:transparent}
-  .big.primary small{color:rgba(255,255,255,.8)}
-  .row{display:flex; gap:8px}
-  input.code{flex:1 1 auto; min-width:0; background:var(--panel); border:1px solid var(--line);
-    border-radius:12px; color:var(--text); font-size:18px; letter-spacing:.24em; text-align:center;
-    padding:13px 6px; text-transform:uppercase; font-family:ui-monospace,Menlo,monospace}
-  input.code::placeholder{color:var(--muted); opacity:.55; letter-spacing:.14em}
-  #btnJoin{flex:0 0 auto; width:auto; padding:13px 20px; font-weight:600}
+  .hello{background:var(--card); border-radius:var(--radius); padding:18px; margin:8px 0 16px; box-shadow:var(--shadow)}
+  .hello b{display:block; font-size:19px; font-weight:700; line-height:1.25}
+  .hello span{display:block; font-size:14px; color:var(--muted); margin-top:6px; line-height:1.45}
+  .tiles{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px}
+  .tile{background:var(--card); border:0; border-radius:var(--radius); padding:16px 14px; text-align:left;
+    font-family:inherit; color:var(--text); cursor:pointer; box-shadow:var(--shadow); min-height:104px;
+    display:flex; flex-direction:column; justify-content:space-between}
+  .tile .ic{font-size:22px; line-height:1}
+  .tile b{display:block; font-size:15.5px; font-weight:600; margin-top:10px}
+  .tile small{display:block; font-size:12.5px; color:var(--muted); margin-top:3px; font-weight:400}
+  .tile.wide{grid-column:1 / -1; min-height:76px; flex-direction:row; align-items:center; justify-content:flex-start; gap:14px}
+  .tile.wide b{margin:0}
+  .play{width:100%; margin:2px 0 14px; padding:20px; border:0; border-radius:var(--radius);
+    background:var(--accent); color:var(--onAccent); font-family:inherit; font-size:18px; font-weight:800;
+    letter-spacing:.14em; text-transform:uppercase; cursor:pointer; box-shadow:var(--shadow)}
+  .play:active{transform:scale(.995)}
 
-  /* nav */
-  .nav{display:flex; gap:6px; margin-top:14px; border-top:1px solid var(--line); padding-top:10px}
-  .nav button{flex:1; background:transparent; border:0; color:var(--muted); font-family:inherit;
-    font-size:12.5px; padding:8px 4px; border-radius:10px; cursor:pointer}
-  .nav button.on{color:var(--text); font-weight:600; background:var(--panel); box-shadow:var(--shadow)}
+  /* bottom bar */
+  .bar{display:flex; gap:8px; justify-content:space-around; background:var(--card); border-radius:var(--radius);
+    padding:10px 8px; box-shadow:var(--shadow); margin-top:6px}
+  .bar button{flex:1; background:transparent; border:0; color:var(--muted); font-family:inherit; font-size:12px;
+    padding:6px 2px; border-radius:12px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:4px}
+  .bar button i{font-style:normal; font-size:17px; color:var(--text); opacity:.85}
+  .bar button.on{color:var(--text); background:var(--card2)}
+  .bar button.on i{color:var(--accent); opacity:1}
 
   /* game */
-  .gbar{display:flex; justify-content:space-between; align-items:center; font-size:13.5px;
-    color:var(--muted); margin:2px 2px 10px; min-height:20px}
-  .gbar b{color:var(--text); font-weight:600}
-  .board{display:grid; grid-template-columns:repeat(8,1fr); grid-template-rows:repeat(8,1fr);
-    width:100%; aspect-ratio:1/1; border-radius:10px; overflow:hidden; touch-action:manipulation;
-    contain:layout paint; box-shadow:var(--shadow)}
+  .strips{display:flex; flex-direction:column; gap:10px; margin:6px 0 12px}
+  .strip{display:flex; align-items:center; gap:12px; background:var(--card); border-radius:var(--radiusSm);
+    padding:10px 14px; box-shadow:var(--shadow)}
+  .strip .av{width:38px; height:38px; border-radius:50%; background:var(--card2); display:flex;
+    align-items:center; justify-content:center; font-size:15px; font-weight:700; color:var(--accent)}
+  .strip .nm{flex:1; min-width:0}
+  .strip .nm b{display:block; font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .strip .nm span{display:block; font-size:12.5px; color:var(--muted); margin-top:1px}
+  .strip .clk{font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums}
+  .strip.turn{outline:2px solid var(--accent); outline-offset:-2px}
+  .board{display:grid; grid-template-columns:repeat(8,1fr); grid-template-rows:repeat(8,1fr); width:100%;
+    aspect-ratio:1/1; border-radius:14px; overflow:hidden; touch-action:manipulation; contain:layout paint;
+    box-shadow:var(--shadow)}
   .sq{position:relative; display:flex; align-items:center; justify-content:center; cursor:pointer}
   .sq.l{background:var(--sqL)} .sq.d{background:var(--sqD)}
   .sq::after{content:""; position:absolute; inset:0; z-index:1; pointer-events:none; opacity:0; transition:opacity 80ms linear}
   .sq.sel::after{opacity:1; background:rgba(255,225,120,.45)}
-  .sq.last::after{opacity:1; background:rgba(255,225,120,.30)}
+  .sq.last::after{opacity:1; background:rgba(245,196,81,.35)}
   .sq.chk::after{opacity:1; background:radial-gradient(circle, rgba(210,60,60,.85) 10%, rgba(210,60,60,.25) 58%, transparent 74%)}
   .sq .pc{position:absolute; inset:4%; z-index:2; pointer-events:none; will-change:transform}
   .sq .pc svg{width:100%; height:100%; display:block}
   .ov{position:absolute; inset:0; z-index:3; pointer-events:none}
   .ov.dot::after{content:""; position:absolute; left:50%; top:50%; width:22%; height:22%;
-    transform:translate(-50%,-50%); border-radius:50%; background:rgba(20,30,20,.28)}
+    transform:translate(-50%,-50%); border-radius:50%; background:rgba(20,20,40,.30)}
   .ov.cap::after{content:""; position:absolute; inset:6%; border-radius:50%; border:4px solid rgba(210,60,60,.85)}
-  .status{margin:12px 2px 0; font-size:14px; line-height:1.45; min-height:20px}
-  .status b{color:var(--accent)}
-  .moves{margin-top:10px; display:flex; flex-direction:column; gap:3px; max-height:120px; overflow:auto;
-    font-size:13px; color:var(--muted)}
-  .mrow{display:flex; gap:8px; padding:5px 8px; border-radius:8px}
-  .mrow:nth-child(odd){background:var(--panel)}
-  .mrow .n{min-width:16px; opacity:.65}
-  .mrow .s{color:var(--text); font-weight:500}
-  .mempty{color:var(--muted); font-size:13px; padding:6px 2px}
-  .ctrls{display:flex; gap:8px; margin-top:14px}
-  .ctrl{flex:1; background:var(--panel); border:1px solid var(--line); color:var(--text);
-    border-radius:11px; padding:11px 6px; font-size:13px; font-family:inherit; cursor:pointer}
-  .ctrl:disabled{opacity:.4}
+  .note{margin:12px 2px 0; font-size:13.5px; color:var(--muted); line-height:1.45; min-height:18px; text-align:center}
 
-  /* sheets, pages, settings */
-  .sheet{position:fixed; inset:0; background:rgba(10,14,20,.45); display:none; align-items:flex-end;
-    justify-content:center; z-index:50}
+  /* sheets */
+  .sheet{position:fixed; inset:0; background:rgba(8,6,22,.55); display:none; align-items:flex-end; justify-content:center; z-index:50}
   .sheet.show{display:flex}
-  .sheet .box{background:var(--bg); width:100%; max-width:520px; border-radius:18px 18px 0 0;
-    padding:18px 16px calc(18px + env(safe-area-inset-bottom)); max-height:88vh; overflow:auto}
-  .sheet h2{margin:0 0 4px; font-size:17px}
-  .sheet p{margin:0 0 14px; color:var(--muted); font-size:13px; line-height:1.45}
-  .opt{display:flex; align-items:center; justify-content:space-between; width:100%; text-align:left;
-    background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:13px 14px;
-    margin-bottom:8px; font-family:inherit; font-size:15px; color:var(--text); cursor:pointer}
-  .opt small{display:block; color:var(--muted); font-size:12px; margin-top:2px; font-weight:400}
-  .opt.on{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent)}
+  .sheet .box{background:var(--bg); width:100%; max-width:520px; border-radius:26px 26px 0 0;
+    padding:20px 16px calc(20px + env(safe-area-inset-bottom)); max-height:88vh; overflow:auto}
+  .sheet h2{margin:0 0 6px; font-size:19px}
+  .sheet p{margin:0 0 16px; color:var(--muted); font-size:14px; line-height:1.5}
+  .opt{display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; text-align:left;
+    background:var(--card); border:0; border-radius:var(--radiusSm); padding:15px 16px; margin-bottom:10px;
+    font-family:inherit; font-size:15.5px; color:var(--text); cursor:pointer; box-shadow:var(--shadow)}
+  .opt small{display:block; color:var(--muted); font-size:13px; margin-top:3px; font-weight:400}
+  .opt.on{outline:2px solid var(--accent); outline-offset:-2px}
   .opt .tick{color:var(--accent); font-weight:700; opacity:0}
   .opt.on .tick{opacity:1}
-  .startBtn{width:100%; margin-top:10px; padding:15px; border-radius:14px; border:0;
-    background:var(--accent); color:#fff; font-family:inherit; font-size:16px; font-weight:700; cursor:pointer}
-  .ghost{width:100%; margin-top:8px; padding:12px; border-radius:12px; border:1px solid var(--line);
-    background:transparent; color:var(--muted); font-family:inherit; font-size:14px; cursor:pointer}
+  .startBtn{width:100%; margin-top:12px; padding:17px; border-radius:var(--radiusSm); border:0;
+    background:var(--accent); color:var(--onAccent); font-family:inherit; font-size:16.5px; font-weight:800;
+    letter-spacing:.06em; cursor:pointer}
+  .ghost{width:100%; margin-top:10px; padding:14px; border-radius:var(--radiusSm); border:0;
+    background:transparent; color:var(--muted); font-family:inherit; font-size:15px; cursor:pointer}
+  input.code{width:100%; background:var(--card); border:0; border-radius:var(--radiusSm); color:var(--text);
+    font-size:22px; letter-spacing:.3em; text-align:center; padding:16px 8px; text-transform:uppercase;
+    font-family:ui-monospace,Menlo,monospace; box-shadow:var(--shadow); margin-bottom:10px}
+  input.code::placeholder{color:var(--muted); opacity:.55; letter-spacing:.16em}
 
-  /* theme page */
-  .trow{display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:var(--panel);
-    border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:10px;
-    font-family:inherit; color:var(--text); cursor:pointer; box-shadow:var(--shadow)}
-  .trow.on{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent)}
-  .swatch{width:46px; height:46px; border-radius:10px; flex:0 0 auto; display:grid; grid-auto-rows:1fr;
-    grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; overflow:hidden; border:1px solid var(--line)}
+  /* designs */
+  .trow{display:flex; align-items:center; gap:14px; width:100%; text-align:left; background:var(--card);
+    border:0; border-radius:var(--radiusSm); padding:14px; margin-bottom:12px; font-family:inherit;
+    color:var(--text); cursor:pointer; box-shadow:var(--shadow)}
+  .trow.on{outline:2px solid var(--accent); outline-offset:-2px}
+  .swatch{width:48px; height:48px; border-radius:14px; flex:0 0 auto; display:grid;
+    grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; overflow:hidden}
   .swatch i{display:block; width:100%; height:100%}
   .trow .tt{flex:1; min-width:0}
-  .trow b{display:block; font-size:15px; font-weight:600}
-  .trow span{display:block; font-size:12.5px; color:var(--muted); margin-top:2px}
+  .trow b{display:block; font-size:15.5px; font-weight:600}
+  .trow span{display:block; font-size:13px; color:var(--muted); margin-top:2px}
   .trow .tick{color:var(--accent); font-weight:700; opacity:0}
   .trow.on .tick{opacity:1}
 
   /* settings */
-  .set{display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--panel);
-    border:1px solid var(--line); border-radius:12px; padding:13px 14px; margin-bottom:9px}
-  .set b{font-size:15px; font-weight:500}
-  .set span{display:block; font-size:12px; color:var(--muted); margin-top:2px}
-  .sw{width:48px; height:28px; border-radius:999px; background:#c9ccd4; position:relative; flex:0 0 auto;
-    border:0; cursor:pointer; transition:background 140ms}
-  .sw::after{content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%;
-    background:#fff; transition:transform 140ms; box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .set{display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--card);
+    border-radius:var(--radiusSm); padding:16px; margin-bottom:12px; box-shadow:var(--shadow)}
+  .set b{font-size:15.5px; font-weight:600}
+  .set span{display:block; font-size:13px; color:var(--muted); margin-top:3px}
+  .sw{width:52px; height:30px; border-radius:999px; background:var(--card2); position:relative; flex:0 0 auto;
+    border:0; cursor:pointer; transition:background 150ms}
+  .sw::after{content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%;
+    background:#fff; transition:transform 150ms}
   .sw.on{background:var(--accent)}
-  .sw.on::after{transform:translateX(20px)}
-  .note{font-size:12.5px; color:var(--muted); line-height:1.5; margin:10px 2px}
-  .sbtn{width:100%; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--panel);
-    color:var(--text); font-family:inherit; font-size:14px; margin-bottom:8px; cursor:pointer}
-  .build{font-size:11px; color:var(--muted); text-align:center; margin-top:18px}
-  footer{margin:16px 0 6px; text-align:center; color:var(--muted); font-size:11px; line-height:1.5; opacity:.8}
-  .toast{position:fixed; left:50%; transform:translateX(-50%); bottom:18px; background:var(--text);
-    color:var(--bg); padding:10px 15px; border-radius:12px; font-size:13px; opacity:0; pointer-events:none;
-    transition:opacity .2s; z-index:60; max-width:86vw; text-align:center}
+  .sw.on::after{transform:translateX(22px)}
+  .sbtn{width:100%; padding:15px; border-radius:var(--radiusSm); border:0; background:var(--card);
+    color:var(--text); font-family:inherit; font-size:15px; margin-bottom:10px; cursor:pointer; box-shadow:var(--shadow)}
+  .note2{font-size:13px; color:var(--muted); line-height:1.5; margin:12px 2px}
+  .build{font-size:11.5px; color:var(--muted); text-align:center; margin-top:16px; opacity:.8}
+  footer{margin:18px 0 6px; text-align:center; color:var(--muted); font-size:11px; line-height:1.5; opacity:.75}
+  .toast{position:fixed; left:50%; transform:translateX(-50%); bottom:16px; background:var(--text); color:var(--bg);
+    padding:11px 16px; border-radius:12px; font-size:13.5px; opacity:0; pointer-events:none; transition:opacity .2s;
+    z-index:60; max-width:86vw; text-align:center}
   .toast.show{opacity:1}
-  .promo{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:6px}
-  .promo button{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:6px; cursor:pointer}
+  .promo{display:grid; grid-template-columns:repeat(4,1fr); gap:10px}
+  .promo button{background:var(--card); border:0; border-radius:12px; padding:8px; cursor:pointer}
   .promo svg{width:100%; height:auto}
+  .mvrow{display:flex; gap:10px; padding:8px 12px; border-radius:10px; font-size:14px}
+  .mvrow:nth-child(odd){background:var(--card)}
+  .mvrow .n{min-width:22px; color:var(--muted)}
 </style>
 </head>
 <body>
@@ -162,48 +172,68 @@
 
   <!-- HOME -->
   <section id="home" class="screen show">
-    <p class="lead">Pick how you want to play. Nothing else to set up.</p>
-    <button class="big primary" id="goComputer">Play the computer<small>Four levels, from easy to expert</small></button>
-    <button class="big" id="goOffline">Two players<small>One device, no connection</small></button>
-    <button class="big" id="goCreate">Create a room<small>Get a six-character code to share</small></button>
-    <div class="row" style="margin-bottom:10px">
-      <input class="code" id="joinCode" maxlength="6" inputmode="latin" autocomplete="off"
-             autocapitalize="characters" spellcheck="false" placeholder="CODE">
-      <button class="big" id="btnJoin" style="margin:0">Join</button>
+    <div class="hello">
+      <b>Ready for a game?</b>
+      <span id="helloNote">Play the computer, play a friend on this phone, or open a room.</span>
     </div>
-    <div class="nav" id="nav">
-      <button data-go="home" class="on">Play</button>
-      <button data-go="themes">Designs</button>
-      <button data-go="settings">Settings</button>
+    <div class="tiles">
+      <button class="tile" id="goComputer">
+        <span class="ic">♟</span>
+        <span><b>Play vs Robot</b><small>Four levels</small></span>
+      </button>
+      <button class="tile" id="goOffline">
+        <span class="ic">👥</span>
+        <span><b>Two players</b><small>One phone</small></span>
+      </button>
+      <button class="tile" id="goCreate">
+        <span class="ic">＋</span>
+        <span><b>Create room</b><small>Get a code</small></span>
+      </button>
+      <button class="tile" id="goJoin">
+        <span class="ic">#</span>
+        <span><b>Join room</b><small>Type a code</small></span>
+      </button>
+    </div>
+    <button class="play" id="btnPlay">Play</button>
+    <div class="bar" id="nav">
+      <button data-go="home" class="on"><i>⌂</i>Play</button>
+      <button data-go="themes"><i>◧</i>Designs</button>
+      <button data-go="settings"><i>⚙</i>Settings</button>
     </div>
   </section>
 
   <!-- GAME -->
   <section id="game" class="screen">
-    <div class="gbar">
-      <span id="sideLine"><b>White</b> to move</span>
-      <span id="roomLine"></span>
+    <div class="strips">
+      <div class="strip" id="stripOpp">
+        <span class="av" id="oppAv">O</span>
+        <span class="nm"><b id="oppName">Opponent</b><span id="oppMeta">Black</span></span>
+        <span class="clk" id="oppClk"></span>
+      </div>
+      <div class="strip" id="stripMe">
+        <span class="av" id="meAv">Y</span>
+        <span class="nm"><b id="meName">You</b><span id="meMeta">White</span></span>
+        <span class="clk" id="meClk"></span>
+      </div>
     </div>
     <div class="board" id="board"></div>
-    <div class="status" id="status"></div>
-    <div class="moves" id="moves"></div>
-    <div class="ctrls">
-      <button class="ctrl" id="btnUndo">Undo</button>
-      <button class="ctrl" id="btnFlip">Flip</button>
-      <button class="ctrl" id="btnResign">Resign</button>
-      <button class="ctrl" id="btnLeave">Leave</button>
+    <div class="note" id="status"></div>
+    <div class="bar" style="margin-top:14px">
+      <button id="btnMoves"><i>≡</i>Moves</button>
+      <button id="btnUndo"><i>↺</i>Undo</button>
+      <button id="btnFlip"><i>⇅</i>Flip</button>
+      <button id="btnLeave"><i>✕</i>Leave</button>
     </div>
   </section>
 
   <!-- DESIGNS -->
   <section id="themes" class="screen">
-    <p class="lead">A design changes the board colours and the pieces. The game is the same.</p>
+    <p class="note2" style="margin:8px 2px 16px">A design changes the board colours and the pieces. The game is the same.</p>
     <div id="themeList"></div>
-    <button class="ghost" id="themesBack">Back</button>
-    <div class="nav">
-      <button data-go="home">Play</button>
-      <button data-go="themes" class="on">Designs</button>
-      <button data-go="settings">Settings</button>
+    <div class="bar" id="navThemes">
+      <button data-go="home"><i>⌂</i>Play</button>
+      <button data-go="themes" class="on"><i>◧</i>Designs</button>
+      <button data-go="settings"><i>⚙</i>Settings</button>
     </div>
   </section>
 
@@ -213,39 +243,61 @@
     <div class="set"><div><b>Vibration</b><span>A short buzz on every move</span></div><button class="sw" id="swHaptic"></button></div>
     <button class="sbtn" id="btnTestSound">Test sound</button>
     <button class="sbtn" id="btnTestVibe">Test vibration</button>
-    <p class="note" id="avStatus"></p>
-    <p class="note" id="setThemeNote"></p>
+    <p class="note2" id="avStatus"></p>
+    <p class="note2" id="setThemeNote"></p>
     <div class="build" id="buildStamp"></div>
-    <div class="nav">
-      <button data-go="home">Play</button>
-      <button data-go="themes">Designs</button>
-      <button data-go="settings" class="on">Settings</button>
+    <div class="bar" id="navSettings">
+      <button data-go="home"><i>⌂</i>Play</button>
+      <button data-go="themes"><i>◧</i>Designs</button>
+      <button data-go="settings" class="on"><i>⚙</i>Settings</button>
     </div>
   </section>
 
   <footer>Piece art made for this game. Move rules by chess.js (MIT).</footer>
 </div>
 
-<!-- new game sheet -->
+<!-- new game -->
 <div class="sheet" id="sheet">
   <div class="box">
     <h2 id="sheetTitle">New game</h2>
     <p id="sheetNote"></p>
     <div id="sheetLevels"></div>
-    <button class="opt" id="sheetTheme"><span><b>Design</b><small id="sheetThemeName">Default</small></span><span class="tick">›</span></button>
+    <button class="opt" id="sheetTheme"><span><b>Design</b><small id="sheetThemeName">Night</small></span><span class="tick">›</span></button>
     <button class="startBtn" id="sheetStart">Start</button>
     <button class="ghost" id="sheetCancel">Cancel</button>
   </div>
 </div>
 
-<!-- room sheet -->
+<!-- join -->
+<div class="sheet" id="joinSheet">
+  <div class="box">
+    <h2>Join a room</h2>
+    <p>Type the six-character code your friend sent.</p>
+    <input class="code" id="joinCode" maxlength="6" inputmode="latin" autocomplete="off"
+           autocapitalize="characters" spellcheck="false" placeholder="CODE">
+    <button class="startBtn" id="btnJoin">Join</button>
+    <button class="ghost" id="joinCancel">Cancel</button>
+  </div>
+</div>
+
+<!-- create room -->
 <div class="sheet" id="roomSheet">
   <div class="box">
     <h2>Create a room</h2>
     <p>Pick a design for this room, then share the code.</p>
-    <button class="opt" id="roomTheme"><span><b>Design</b><small id="roomThemeName">Default</small></span><span class="tick">›</span></button>
+    <button class="opt" id="roomTheme"><span><b>Design</b><small id="roomThemeName">Night</small></span><span class="tick">›</span></button>
     <button class="startBtn" id="roomStart">Create room</button>
     <button class="ghost" id="roomCancel">Cancel</button>
+  </div>
+</div>
+
+<!-- moves -->
+<div class="sheet" id="movesSheet">
+  <div class="box">
+    <h2>Moves</h2>
+    <div id="moves"></div>
+    <button class="sbtn" id="btnResign" style="margin-top:14px">Resign</button>
+    <button class="ghost" id="movesClose">Close</button>
   </div>
 </div>
 
@@ -269,6 +321,6 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<script type="module" src="app.js?v=9"></script>
+<script type="module" src="app.js?v=10"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@ const POLL_MS = 1000;
 const PING_MS = 8000;
 const PRESENT_MS = 22000;
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = '9';
+const BUILD = '10';
 
 const el = (id) => document.getElementById(id);
 const setText = (n, v) => { if (n && n.textContent !== v) n.textContent = v; };
@@ -18,9 +18,9 @@ const setText = (n, v) => { if (n && n.textContent !== v) n.textContent = v; };
    a different weight, corner radius and palette per design.
    ============================================================ */
 const STYLES = {
-  paper: { light: '#ffffff', dark: '#27324a', lineLight: '#27324a', lineDark: '#111a2c', sw: 3.6, r: 4 },
-  night: { light: '#f6f2e8', dark: '#1b2530', lineLight: '#1b2530', lineDark: '#d7e0da', sw: 3, r: 10 },
-  clay: { light: '#fdf2e4', dark: '#5c3623', lineLight: '#a5502f', lineDark: '#f7e3d2', sw: 3.2, r: 1 },
+  night: { light: '#fdfbff', dark: '#221d3d', lineLight: '#2b2550', lineDark: '#cfc9e6', sw: 3.2, r: 8 },
+  paper: { light: '#ffffff', dark: '#2b2550', lineLight: '#2b2550', lineDark: '#8f88b8', sw: 3.4, r: 4 },
+  clay: { light: '#fdf2e4', dark: '#4a2d1c', lineLight: '#a5502f', lineDark: '#f2d9c1', sw: 3.2, r: 1 },
 };
 
 function shape(type, r) {
@@ -71,9 +71,9 @@ function pieceSvg(key) {
 
 /* ---------- designs ---------- */
 const THEMES = [
-  { id: 'paper', name: 'Paper', desc: 'Light board, crisp outline pieces.', sw: ['#b8cbb8', '#f0e9dc', '#27324a'] },
-  { id: 'night', name: 'Night', desc: 'Dark room, soft green board.', sw: ['#5f7f74', '#d9d2c2', '#1b2530'] },
-  { id: 'clay', name: 'Clay', desc: 'Warm board, terracotta pieces.', sw: ['#c99a72', '#f2dfc9', '#5c3623'] },
+  { id: 'night', name: 'Night', desc: 'Deep navy, one warm accent.', sw: ['#6b64a8', '#cfc9e6', '#171533'] },
+  { id: 'paper', name: 'Paper', desc: 'Light and quiet, crisp pieces.', sw: ['#a9a2cf', '#f1ecf9', '#ffffff'] },
+  { id: 'clay', name: 'Clay', desc: 'Warm brown, terracotta pieces.', sw: ['#a97b56', '#e8d6bf', '#2b201a'] },
 ];
 
 /* ---------- state ---------- */
@@ -99,7 +99,8 @@ const G = {
   startedAt: 0,
   soundOn: true,
   hapticsOn: true,
-  theme: 'paper',
+  theme: 'night',
+  lastMode: 'computer',
   pendingTheme: null,
   pendingMode: null,
   pendingLevel: 'amateur',
@@ -303,13 +304,12 @@ function showScreen(name) {
     node.classList.toggle('show', s === name);
   }
   G.screen = name;
-  for (const b of el('nav').children) b.classList.toggle('on', b.dataset.go === name);
-  for (const nav of document.querySelectorAll('.nav')) {
-    for (const b of nav.children) b.classList.toggle('on', b.dataset.go === name);
+  for (const nav of document.querySelectorAll('.bar')) {
+    for (const b of nav.querySelectorAll('button[data-go]')) b.classList.toggle('on', b.dataset.go === name);
   }
 }
 function closeSheets() {
-  for (const id of ['sheet', 'roomSheet', 'promoSheet', 'endSheet']) el(id).classList.remove('show');
+  for (const id of ['sheet', 'roomSheet', 'joinSheet', 'movesSheet', 'promoSheet', 'endSheet']) el(id).classList.remove('show');
 }
 function openSheet(kind) {
   closeSheets();
@@ -403,26 +403,43 @@ function render() {
 function renderChrome() {
   const turn = G.game.turn();
   const online = G.mode === 'host' || G.mode === 'guest';
-  let side;
-  if (G.over) side = G.over.title.replace(/\.$/, '');
-  else if (G.mode === 'host' && !G.guestPresent) side = 'Waiting for the other player';
-  else if (G.thinking) side = 'Thinking';
-  else if (G.game.isCheck()) side = (turn === 'w' ? 'White' : 'Black') + ' is in check';
-  else if (online) side = turn === G.myColor ? 'Your move' : 'Their move';
-  else side = (turn === 'w' ? 'White' : 'Black') + ' to move';
-  if (side !== G.sideSig) {
-    G.sideSig = side;
-    el('sideLine').innerHTML = G.over || G.thinking || G.mode === 'host' && !G.guestPresent || G.game.isCheck() ? `<b>${side}</b>` : side.replace(/^(White|Black)/, '<b>$1</b>');
+  let note = '';
+  if (G.over) note = `${G.over.title} ${G.over.text}`;
+  else if (G.mode === 'host' && !G.guestPresent) note = `Room ${G.room}. Send this code to your friend.`;
+  else if (G.thinking) note = 'Thinking…';
+  else if (G.game.isCheck()) note = 'Check.';
+  else if (online) note = turn === G.myColor ? 'Your move.' : 'Their move.';
+  if (el('status').textContent !== note) el('status').textContent = note;
+
+  if (online) {
+    setText(el('meName'), 'You');
+    setText(el('meMeta'), G.myColor === 'w' ? 'White' : 'Black');
+    setText(el('meAv'), G.myColor === 'w' ? 'W' : 'B');
+    setText(el('oppName'), 'Friend');
+    setText(el('oppMeta'), (G.myColor === 'w' ? 'Black' : 'White') + (G.mode === 'host' ? (G.guestPresent ? '' : ' · not here') : (G.hostPresent ? '' : ' · not here')));
+    setText(el('oppAv'), G.myColor === 'w' ? 'B' : 'W');
+    el('stripMe').classList.toggle('turn', turn === G.myColor && !G.over);
+    el('stripOpp').classList.toggle('turn', turn !== G.myColor && !G.over);
+  } else if (G.mode === 'computer') {
+    setText(el('meName'), 'You');
+    setText(el('meMeta'), 'White');
+    setText(el('meAv'), 'W');
+    setText(el('oppName'), 'Robot');
+    setText(el('oppMeta'), 'Black · ' + G.pendingLevel);
+    setText(el('oppAv'), 'R');
+    el('stripMe').classList.toggle('turn', turn === 'w' && !G.over);
+    el('stripOpp').classList.toggle('turn', turn === 'b' && !G.over);
+  } else {
+    setText(el('meName'), 'White');
+    setText(el('meMeta'), 'Player 1');
+    setText(el('meAv'), 'W');
+    setText(el('oppName'), 'Black');
+    setText(el('oppMeta'), 'Player 2');
+    setText(el('oppAv'), 'B');
+    el('stripMe').classList.toggle('turn', turn === 'w' && !G.over);
+    el('stripOpp').classList.toggle('turn', turn === 'b' && !G.over);
   }
-  setText(el('roomLine'), online ? 'Room ' + G.room : '');
-
-  const status = el('status');
-  let html = '';
-  if (G.over) html = `${G.over.title} ${G.over.text}`;
-  else if (G.mode === 'host' && !G.guestPresent) html = `Room ${G.room}. Send this code to the other player.`;
-  else if (online) html = G.game.isCheck() ? 'You are in check.' : '';
-  if (status.textContent !== html) status.textContent = html;
-
+  setText(el('topTag'), online ? 'room ' + G.room : (G.mode === 'computer' ? 'vs robot' : 'two players'));
   renderMoves();
   el('btnUndo').disabled = !!G.over || online || !G.moves.length || G.thinking;
 }
@@ -436,7 +453,7 @@ function renderMoves() {
   const frag = document.createDocumentFragment();
   G.moves.forEach((san, i) => {
     const row = document.createElement('div');
-    row.className = 'mrow';
+    row.className = 'mvrow';
     row.innerHTML = `<span class="n">${Math.floor(i / 2) + 1}${i % 2 === 0 ? '.' : '…'}</span><span class="s">${san}</span>`;
     frag.appendChild(row);
   });
@@ -775,6 +792,7 @@ function leaveRoom() {
 /* ---------- start / leave ---------- */
 function startGame(kind, level) {
   G.mode = kind === 'computer' ? 'computer' : 'offline';
+  G.lastMode = kind;
   if (level) G.pendingLevel = level;
   G.myColor = 'w';
   G.orient = 'w';
@@ -816,6 +834,11 @@ function paintSettings() {
 el('goComputer').addEventListener('click', () => openSheet('computer'));
 el('goOffline').addEventListener('click', () => openSheet('offline'));
 el('goCreate').addEventListener('click', () => openSheet('room'));
+el('goJoin').addEventListener('click', () => { closeSheets(); el('joinSheet').classList.add('show'); setTimeout(() => el('joinCode').focus(), 120); });
+el('joinCancel').addEventListener('click', closeSheets);
+el('btnMoves').addEventListener('click', () => { renderMoves(); el('movesSheet').classList.add('show'); });
+el('movesClose').addEventListener('click', () => el('movesSheet').classList.remove('show'));
+el('btnPlay').addEventListener('click', () => openSheet(G.lastMode));
 el('btnJoin').addEventListener('click', () => joinRoom(el('joinCode').value));
 el('joinCode').addEventListener('input', (e) => {
   e.target.value = e.target.value.toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 6);
@@ -878,13 +901,12 @@ el('btnTestVibe').addEventListener('click', () => {
     'The phone refused the vibration: silent mode, or vibration is off for the browser.');
 });
 
-for (const nav of document.querySelectorAll('.nav')) {
+for (const nav of document.querySelectorAll('.bar')) {
   nav.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-go]');
     if (!b) return;
-    const go = b.dataset.go;
-    if (go === 'home') { if (G.mode === 'host' || G.mode === 'guest') { showScreen('home'); } else { showScreen('home'); } }
-    showScreen(go);
+    if (b.dataset.go === 'home' && (G.mode === 'host' || G.mode === 'guest')) { showScreen('home'); return; }
+    showScreen(b.dataset.go);
   });
 }
 
@@ -901,9 +923,9 @@ document.addEventListener('pointerdown', () => Sound.unlock(), { capture: true, 
 G.cid = cid();
 G.soundOn = pref('chess.sound', true);
 G.hapticsOn = pref('chess.haptics', true);
-let savedTheme = 'paper';
-try { savedTheme = localStorage.getItem('chess.theme') || 'paper'; } catch (e) {}
-if (!THEMES.some((t) => t.id === savedTheme)) savedTheme = 'paper';
+let savedTheme = 'night';
+try { savedTheme = localStorage.getItem('chess.theme') || 'night'; } catch (e) {}
+if (!THEMES.some((t) => t.id === savedTheme)) savedTheme = 'night';
 applyTheme(savedTheme, { silent: true });
 buildBoard();
 renderThemeList();
