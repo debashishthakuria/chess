@@ -55,7 +55,8 @@ const Sound = (() => {
   }
   function tone(freq, dur, { type = 'triangle', vol = 0.09, delay = 0, slide = null } = {}) {
     const c = ac();
-    if (!c || !G.soundOn || c.state !== 'running') return;
+    if (!c || !G.soundOn) return;
+    if (c.state === 'suspended') c.resume().catch(() => {});
     const t0 = c.currentTime + delay;
     const o = c.createOscillator(), g = c.createGain();
     o.type = type;
@@ -69,7 +70,8 @@ const Sound = (() => {
   }
   function knock(dur, { vol = 0.12, freq = 1400, q = 0.9, delay = 0 } = {}) {
     const c = ac();
-    if (!c || !G.soundOn || c.state !== 'running') return;
+    if (!c || !G.soundOn) return;
+    if (c.state === 'suspended') c.resume().catch(() => {});
     if (!noiseBuf) {
       noiseBuf = c.createBuffer(1, Math.ceil(c.sampleRate * 0.12), c.sampleRate);
       const d = noiseBuf.getChannelData(0);
