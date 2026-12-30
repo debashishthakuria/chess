@@ -34,7 +34,9 @@
   .stack{display:flex; flex-direction:column; gap:10px}
   .row{display:flex; gap:10px}
   .row .btn{flex:1}
-  input.code{flex:1; min-width:0; background:#0d1016; border:1px solid var(--line); border-radius:12px;
+  #btnJoin{flex:0 0 auto; width:auto; padding:12px 22px; justify-content:center}
+  .row{flex-wrap:nowrap}
+  input.code{flex:1 1 auto; min-width:0; background:#0d1016; border:1px solid var(--line); border-radius:12px;
     color:var(--text); font-size:22px; letter-spacing:.34em; text-align:center; padding:12px 8px;
     text-transform:uppercase; font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
   input.code::placeholder{color:#4a5566; letter-spacing:.2em}
@@ -119,7 +121,7 @@
       <div class="row">
         <input class="code" id="joinCode" maxlength="6" inputmode="latin" autocomplete="off"
                autocapitalize="characters" spellcheck="false" placeholder="CODE">
-        <button class="btn" id="btnJoin" style="flex:0 0 auto; padding:12px 18px">
+        <button class="btn" id="btnJoin">
           <span>Join</span>
         </button>
       </div>
