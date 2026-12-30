@@ -10,8 +10,16 @@ const POLL_MS = 1000;
 const PING_MS = 8000;
 const PRESENT_MS = 22000;
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const BUILD = '4';
 
 const el = (id) => document.getElementById(id);
+
+/* ---------- designs: add an entry here + a [data-theme] block in index.html ---------- */
+const THEMES = [
+  { id: 'pixel', name: 'Maroon & Gold', desc: 'Chunky panels, gold trim, the board in a heavy frame.', chips: ['Pixel', 'Warm'], cls: 'c-pixel' },
+  { id: 'flat', name: 'Paper & Ink', desc: 'Two-tone and quiet, outlined pieces, plenty of air.', chips: ['Flat', 'Light'], cls: 'c-flat' },
+  { id: 'classic', name: 'Night Green', desc: 'Deep slate with a cream and green board.', chips: ['Classic', 'Dark'], cls: 'c-classic' },
+];
 
 const G = {
   game: new Chess(),
@@ -34,14 +42,20 @@ const G = {
   startedAt: 0,
   soundOn: true,
   hapticsOn: true,
-  lastMovesHTML: null,
-  lastStatus: null,
+  movesSig: null,
+  bannerSig: null,
+  ranksSig: null,
+  filesSig: null,
+  cellW: 0,
+  theme: 'pixel',
+  level: 'amateur',
+  soundWarned: false,
+  stats: { moves: 0, rooms: 0 },
 };
 
-/* ---------- sound: synthesised, no files, unlocked on the first tap ---------- */
+/* ---------- sound ---------- */
 const Sound = (() => {
-  let ctx = null;
-  let noiseBuf = null;
+  let ctx = null, noiseBuf = null;
   function ac() {
     if (ctx) return ctx;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -49,10 +63,7 @@ const Sound = (() => {
     try { ctx = new AC(); } catch (e) { ctx = null; }
     return ctx;
   }
-  function unlock() {
-    const c = ac();
-    if (c && c.state === 'suspended') c.resume().catch(() => {});
-  }
+  function unlock() { const c = ac(); if (c && c.state === 'suspended') c.resume().catch(() => {}); }
   function tone(freq, dur, { type = 'triangle', vol = 0.09, delay = 0, slide = null } = {}) {
     const c = ac();
     if (!c || !G.soundOn) return;
@@ -86,8 +97,23 @@ const Sound = (() => {
     s.connect(f); f.connect(g); g.connect(c.destination);
     s.start(t0); s.stop(t0 + dur + 0.01);
   }
+  let musicTimer = null, musicStep = 0;
+  const MUSIC = [261.63, 329.63, 392.0, 329.63, 293.66, 349.23, 440.0, 349.23];
+  function musicStart() {
+    if (musicTimer) return;
+    musicTimer = setInterval(() => {
+      if (!G.soundOn) return;
+      const f = MUSIC[musicStep++ % MUSIC.length];
+      tone(f, 1.3, { type: 'sine', vol: 0.02 });
+      tone(f / 2, 1.7, { type: 'sine', vol: 0.012 });
+    }, 1150);
+  }
+  function musicStop() { if (musicTimer) { clearInterval(musicTimer); musicTimer = null; } }
   return {
     unlock,
+    state() { const c = ac(); return c ? c.state : 'none'; },
+    testTone() { unlock(); tone(660, 0.18, { vol: 0.16 }); tone(990, 0.14, { vol: 0.1, delay: 0.16 }); },
+    musicStart, musicStop,
     move(quiet) { knock(0.045, { vol: quiet ? 0.06 : 0.1, freq: 1500 }); tone(150, 0.06, { type: 'sine', vol: quiet ? 0.03 : 0.05 }); },
     capture(quiet) { knock(0.09, { vol: quiet ? 0.09 : 0.15, freq: 850, q: 0.7 }); tone(105, 0.11, { type: 'sine', vol: quiet ? 0.05 : 0.09, slide: 70 }); },
     check() { tone(880, 0.06, { type: 'square', vol: 0.05 }); tone(1180, 0.09, { type: 'square', vol: 0.05, delay: 0.09 }); },
@@ -104,7 +130,7 @@ function haptic(kind) {
   try { navigator.vibrate(patterns[kind] || [10]); } catch (e) {}
 }
 
-/* ---------- identity ---------- */
+/* ---------- storage ---------- */
 function cid() {
   let c = null;
   try { c = localStorage.getItem('chess.cid'); } catch (e) {}
@@ -118,8 +144,14 @@ function pref(key, dflt) {
   try { const v = localStorage.getItem(key); return v === null ? dflt : v === '1'; } catch (e) { return dflt; }
 }
 function setPref(key, v) { try { localStorage.setItem(key, v ? '1' : '0'); } catch (e) {} }
+function num(key) { try { return Number(localStorage.getItem(key) || 0) || 0; } catch (e) { return 0; } }
+function bump(key) {
+  const n = num(key) + 1;
+  try { localStorage.setItem(key, String(n)); } catch (e) {}
+  return n;
+}
 
-/* ---------- firestore REST (no SDK, no key: rules allow get/create/update on rooms/{code}) ---------- */
+/* ---------- firestore REST ---------- */
 function encVal(v) {
   if (typeof v === 'number') return { integerValue: String(Math.round(v)) };
   if (typeof v === 'boolean') return { booleanValue: v };
@@ -161,7 +193,7 @@ async function fsPatch(code, obj, mask) {
   return r.json();
 }
 
-/* ---------- helpers ---------- */
+/* ---------- small helpers ---------- */
 function toast(msg) {
   const t = el('toast');
   t.textContent = msg;
@@ -169,7 +201,7 @@ function toast(msg) {
   clearTimeout(toast._t);
   toast._t = setTimeout(() => t.classList.remove('show'), 2600);
 }
-function pieceSvg(key) { return PIECES[key] || ''; }
+function setText(node, v) { if (node.textContent !== v) node.textContent = v; }
 function squareAt(row, col) {
   const rank = G.orient === 'w' ? 8 - row : row + 1;
   const file = G.orient === 'w' ? col : 7 - col;
@@ -182,10 +214,46 @@ function cellFor(sq) {
   const col = G.orient === 'w' ? file : 7 - file;
   return el('board').children[row * 8 + col];
 }
-function setText(node, v) { if (node.textContent !== v) node.textContent = v; }
-function setHTML(node, v) { if (node.innerHTML !== v) node.innerHTML = v; }
+const isFlat = () => document.documentElement.dataset.theme === 'flat';
+const GLYPH = { wK: '♔', wQ: '♕', wR: '♖', wB: '♗', wN: '♘', wP: '♙', bK: '♚', bQ: '♛', bR: '♜', bB: '♝', bN: '♞', bP: '♟' };
+function pieceMarkup(key) {
+  if (isFlat()) return `<span class="glyph ${key[0]}">${GLYPH[key]}</span>`;
+  return PIECES[key] || '';
+}
 
-/* ---------- board: built once, then updated in place ---------- */
+/* ---------- designs ---------- */
+function renderThemeCards() {
+  const box = el('themeCards');
+  box.innerHTML = '';
+  for (const t of THEMES) {
+    const b = document.createElement('button');
+    b.className = 'tcard ' + t.cls + (t.id === G.theme ? ' active' : '');
+    b.innerHTML = `<h3>${t.name}</h3><p>${t.desc}</p>
+      <div class="tchips">${t.chips.map((c) => `<span class="tchip">${c}</span>`).join('')}</div>
+      ${t.id === G.theme ? '<span class="tbadge">IN USE</span>' : ''}`;
+    b.addEventListener('click', () => applyTheme(t.id));
+    box.appendChild(b);
+  }
+  const soon = document.createElement('div');
+  soon.className = 'tcard c-soon';
+  soon.innerHTML = '<h3>More designs</h3><p>Coming soon.</p><div class="tchips"><span class="tchip">＋</span></div>';
+  box.appendChild(soon);
+}
+
+function applyTheme(id) {
+  const t = THEMES.find((x) => x.id === id) || THEMES[0];
+  G.theme = t.id;
+  document.documentElement.dataset.theme = t.id;
+  try { localStorage.setItem('chess.theme', t.id); } catch (e) {}
+  const board = el('board');
+  if (board.dataset.built) for (const c of board.children) c.children[0].dataset.k = '';
+  G.cellW = 0;
+  setText(el('heroTitle'), t.name);
+  renderThemeCards();
+  render();
+}
+
+/* ---------- board ---------- */
 function buildBoard() {
   const b = el('board');
   if (b.dataset.built) return;
@@ -195,7 +263,7 @@ function buildBoard() {
     d.className = 'sq';
     d.dataset.row = Math.floor(i / 8);
     d.dataset.col = i % 8;
-    d.innerHTML = '<span class="pc"></span><span class="ov"></span><span class="coord f"></span><span class="coord r"></span>';
+    d.innerHTML = '<span class="pc"></span><span class="ov"></span>';
     frag.appendChild(d);
   }
   b.appendChild(frag);
@@ -207,12 +275,27 @@ function kingSquare(color) {
   return null;
 }
 
+function renderCoords() {
+  const w = el('board').clientWidth;
+  if (w && w !== G.cellW) {
+    G.cellW = w;
+    el('board').style.setProperty('--cell', (w / 8) + 'px');
+  }
+  if (G.ranksSig !== G.orient) {
+    G.ranksSig = G.orient;
+    el('ranks').innerHTML = Array.from({ length: 8 }, (_, i) => `<span>${G.orient === 'w' ? 8 - i : i + 1}</span>`).join('');
+    el('files').innerHTML = Array.from({ length: 8 }, (_, i) => `<span>${FILES[G.orient === 'w' ? i : 7 - i]}</span>`).join('');
+  }
+}
+
 function render() {
   buildBoard();
+  renderCoords();
   const cells = el('board').children;
   const checkSq = G.game.isCheck() ? kingSquare(G.game.turn()) : null;
   const targets = new Set(G.legal.map((m) => m.to));
   const lm = G.lastMove;
+  const flat = isFlat() ? 'g:' : 's:';
   for (let i = 0; i < 64; i++) {
     const row = Math.floor(i / 8), col = i % 8;
     const sq = squareAt(row, col);
@@ -226,68 +309,95 @@ function render() {
     const p = G.game.get(sq);
     const key = p ? p.color + p.type.toUpperCase() : '';
     const pc = cell.children[0];
-    if (pc.dataset.k !== key) {
-      pc.dataset.k = key;
-      pc.innerHTML = key ? pieceSvg(key) : '';
+    const cache = flat + key;
+    if (pc.dataset.k !== cache) {
+      pc.dataset.k = cache;
+      pc.innerHTML = key ? pieceMarkup(key) : '';
     }
     const ov = cell.children[1];
-    const ovc = 'ov' + (targets.has(sq) ? (p ? ' ring' : ' dot') : '');
+    const ovc = 'ov' + (targets.has(sq) ? (p ? ' cap' : ' dot') : '');
     if (ov.className !== ovc) ov.className = ovc;
-
-    const cf = cell.children[2], cr = cell.children[3];
-    setText(cf, FILES[G.orient === 'w' ? col : 7 - col]);
-    setText(cr, String(G.orient === 'w' ? 8 - row : row + 1));
   }
   renderChrome();
 }
 
+function renderMoves() {
+  const box = el('moves');
+  const sig = G.moves.join('|');
+  if (sig === G.movesSig) return;
+  G.movesSig = sig;
+  if (!G.moves.length) { box.innerHTML = '<div class="mempty">No moves yet.</div>'; return; }
+  const frag = document.createDocumentFragment();
+  G.moves.forEach((san, i) => {
+    const white = i % 2 === 0;
+    const row = document.createElement('div');
+    row.className = 'mrow ' + (white ? 'w' : 'b');
+    const lead = /^[NBRQK]/.test(san) ? san[0] : (/^O-O/.test(san) ? 'K' : 'P');
+    const glyph = GLYPH[(white ? 'w' : 'b') + lead];
+    row.innerHTML = `<span class="num">${Math.floor(i / 2) + 1}</span><span class="pci">${glyph}</span><span>${san}</span>`;
+    frag.appendChild(row);
+  });
+  box.innerHTML = '';
+  box.appendChild(frag);
+  box.scrollTop = box.scrollHeight;
+}
+
 function renderChrome() {
   const turn = G.game.turn();
-  setText(el('turnLabel'), G.over ? '' : (turn === 'w' ? 'White to move' : 'Black to move'));
+  const online = G.mode === 'host' || G.mode === 'guest';
 
-  const movesHTML = G.moves.length
-    ? G.moves.map((m, i) => (i % 2 === 0 ? `<b>${Math.floor(i / 2) + 1}.</b> ${m}` : m)).join(' ')
-    : '<span style="opacity:.6">No moves yet.</span>';
-  if (movesHTML !== G.lastMovesHTML) { el('moves').innerHTML = movesHTML; G.lastMovesHTML = movesHTML; }
+  let banner;
+  if (G.over) banner = G.over.title.replace(/\.$/, '');
+  else if (G.mode === 'host' && !G.guestPresent) banner = 'Waiting for opponent';
+  else if (G.thinking) banner = 'Thinking';
+  else if (G.game.isCheck()) banner = 'Check';
+  else if (online) banner = turn === G.myColor ? 'Your turn' : 'Their turn';
+  else banner = (turn === 'w' ? 'White' : 'Black') + ' to move';
+  if (banner !== G.bannerSig) { setText(el('banner'), banner); G.bannerSig = banner; }
+
+  // player strips
+  if (online) {
+    setText(el('meName'), 'You');
+    setText(el('meMeta'), G.myColor === 'w' ? 'White' : 'Black');
+    setText(el('oppName'), 'Opponent');
+    setText(el('oppMeta'), (G.myColor === 'w' ? 'Black' : 'White') + (G.mode === 'host' ? (G.guestPresent ? '' : ' · away') : (G.hostPresent ? '' : ' · away')));
+    const myTurn = turn === G.myColor;
+    el('stripMe').classList.toggle('turn', myTurn && !G.over);
+    el('stripOpp').classList.toggle('turn', !myTurn && !G.over);
+    const oppThere = G.mode === 'host' ? G.guestPresent : G.hostPresent;
+    el('live').className = 'dotlive ' + (oppThere ? 'on' : 'wait');
+    el('live2').className = 'dotlive on';
+  } else if (G.mode === 'computer') {
+    setText(el('meName'), 'You');
+    setText(el('meMeta'), 'White');
+    setText(el('oppName'), 'Computer');
+    setText(el('oppMeta'), 'Black');
+    el('stripMe').classList.toggle('turn', turn === 'w' && !G.over);
+    el('stripOpp').classList.toggle('turn', turn === 'b' && !G.over);
+    el('live').className = 'dotlive on';
+    el('live2').className = 'dotlive on';
+  } else {
+    setText(el('meName'), 'White');
+    setText(el('meMeta'), 'Player 1');
+    setText(el('oppName'), 'Black');
+    setText(el('oppMeta'), 'Player 2');
+    el('stripMe').classList.toggle('turn', turn === 'w' && !G.over);
+    el('stripOpp').classList.toggle('turn', turn === 'b' && !G.over);
+    el('live').className = 'dotlive on';
+    el('live2').className = 'dotlive on';
+  }
 
   const status = el('status');
   let cls = 'status', html = '';
-  if (G.over) {
-    cls = 'status over';
-    html = `<b>${G.over.title}</b> ${G.over.text}`;
-  } else if (G.mode === 'host' && !G.guestPresent) {
-    html = `Room <b>${G.room}</b> is ready. Waiting for the other player to join with this code.`;
-  } else if (G.thinking) {
-    html = 'Thinking…';
-  } else if (G.mode === 'offline' || G.mode === 'computer') {
-    const side = turn === 'w' ? 'White' : 'Black';
-    html = G.game.isCheck() ? `<b>${side} is in check.</b>` : `${side} to move.`;
-  } else {
-    const mine = turn === G.myColor;
-    html = G.game.isCheck()
-      ? `<b>${mine ? 'You are' : 'Opponent is'} in check.</b>`
-      : (mine ? 'Your move.' : 'Waiting for the other player…');
-  }
+  if (G.over) { cls = 'status over'; html = `<b>${G.over.title}</b> ${G.over.text}`; }
+  else if (G.mode === 'host' && !G.guestPresent) html = `Room <b>${G.room}</b> ready. Send this code to the other player.`;
+  else if (online) html = `Room ${G.room}` + (G.game.isCheck() ? ' · you are in check' : '');
   if (status.className !== cls) status.className = cls;
-  if (html !== G.lastStatus) { status.innerHTML = html; G.lastStatus = html; }
+  if (status.innerHTML !== html) status.innerHTML = html;
 
-  const live = el('live'), live2 = el('live2');
-  if (G.mode === 'host' || G.mode === 'guest') {
-    const oppThere = G.mode === 'host' ? G.guestPresent : G.hostPresent;
-    const lc = 'dotlive ' + (oppThere ? 'on' : 'wait');
-    if (live.className !== lc) live.className = lc;
-    if (live2.className !== 'dotlive on') live2.className = 'dotlive on';
-    setText(el('roomLabel'), `Room ${G.room}`);
-    setText(el('meLabel'), G.myColor === 'w' ? 'You · White' : 'You · Black');
-    setText(el('oppLabel'), (G.myColor === 'w' ? 'Black' : 'White') + (oppThere ? '' : ' · not here yet'));
-  } else {
-    setText(el('roomLabel'), '');
-    setText(el('meLabel'), G.orient === 'b' ? 'Black' : 'White');
-    setText(el('oppLabel'), G.orient === 'b' ? 'White' : 'Black');
-    if (live.className !== 'dotlive') live.className = 'dotlive';
-    if (live2.className !== 'dotlive on') live2.className = 'dotlive on';
-  }
-  el('btnUndo').disabled = !!G.over || G.mode === 'host' || G.mode === 'guest' || !G.moves.length || G.thinking;
+  renderMoves();
+  el('btnUndo').disabled = !!G.over || online || !G.moves.length || G.thinking;
+  paintToggles();
 }
 
 /* ---------- movement ---------- */
@@ -296,7 +406,7 @@ function animateMove(from, to) {
   const toCell = cellFor(to), fromCell = cellFor(from);
   if (!toCell || !fromCell) return;
   const pc = toCell.children[0];
-  if (!pc || !pc.firstElementChild) return;
+  if (!pc || !pc.firstChild) return;
   const a = fromCell.getBoundingClientRect(), b = toCell.getBoundingClientRect();
   const dx = a.left - b.left, dy = a.top - b.top;
   if (!dx && !dy) return;
@@ -327,7 +437,7 @@ function onSquare(row, col) {
     return;
   }
   const p = G.game.get(sq);
-  const mine = !online || p && p.color === G.myColor;
+  const mine = !online || (p && p.color === G.myColor);
   if (p && p.color === G.game.turn() && mine) {
     if (G.sel === sq) { G.sel = null; G.legal = []; render(); return; }
     G.sel = sq;
@@ -345,7 +455,7 @@ function askPromotion(from, to) {
   box.innerHTML = '';
   for (const t of ['q', 'r', 'b', 'n']) {
     const b = document.createElement('button');
-    b.innerHTML = pieceSvg(color + t.toUpperCase());
+    b.innerHTML = PIECES[color + t.toUpperCase()] || '';
     b.addEventListener('click', () => {
       el('promoModal').classList.remove('show');
       playMove(from, to, t);
@@ -361,10 +471,16 @@ function playMove(from, to, promotion) {
   G.moves.push(mv.san);
   G.lastMove = { from: mv.from, to: mv.to };
   G.sel = null; G.legal = [];
+  G.stats.moves = bump('chess.stat.moves');
+  paintStats();
   if (mv.captured) { Sound.capture(); haptic('capture'); }
   else { Sound.move(); haptic('move'); }
   finishTurn();
   animateMove(mv.from, mv.to);
+  if (!G.soundWarned && Sound.state() === 'suspended') {
+    G.soundWarned = true;
+    toast('Sound is blocked by the browser. Tap the page once, then play.');
+  }
 }
 
 function finishTurn() {
@@ -401,6 +517,12 @@ function showEnd() {
 }
 
 /* ---------- computer ---------- */
+const LEVELS = [
+  { id: 'easy', name: 'Easy', desc: 'Almost random, takes a free piece now and then.', depth: 0, budget: 60 },
+  { id: 'beginner', name: 'Beginner', desc: 'One move ahead: takes what is hanging.', depth: 1, budget: 150 },
+  { id: 'amateur', name: 'Amateur', desc: 'Two to three moves ahead, defends its pieces.', depth: 3, budget: 450 },
+  { id: 'expert', name: 'Expert', desc: 'Four moves ahead on a time budget, punishes mistakes.', depth: 4, budget: 1600 },
+];
 const VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
 const CENTER = [0, 1, 2, 3, 3, 2, 1, 0];
 
@@ -445,25 +567,38 @@ function search(g, depth, alpha, beta, deadline, state) {
   return best;
 }
 
-function pickComputerMove(g, budgetMs) {
-  const deadline = performance.now() + budgetMs;
-  const state = { nodes: 0, aborted: false };
-  let best = null;
-  for (let depth = 1; depth <= 4; depth++) {
-    const moves = g.moves({ verbose: true });
-    moves.sort((a, b) => (b.captured ? VAL[b.captured] : 0) - (a.captured ? VAL[a.captured] : 0));
-    let bestScore = -Infinity, bestMove = null;
-    for (const m of moves) {
-      g.move(m);
-      const v = -search(g, depth - 1, -Infinity, Infinity, deadline, state);
-      g.undo();
-      if (v > bestScore) { bestScore = v; bestMove = m; }
-      if (state.aborted) break;
-    }
-    if (bestMove) best = bestMove;
-    if (state.aborted || performance.now() > deadline) break;
+function pickMove(levelId) {
+  const L = LEVELS.find((x) => x.id === levelId) || LEVELS[1];
+  const g = G.game;
+  const moves = g.moves({ verbose: true });
+  if (!moves.length) return null;
+  const botSign = G.myColor === 'w' ? 1 : -1;
+
+  if (L.id === 'easy') {
+    const caps = moves.filter((m) => m.captured);
+    if (caps.length && Math.random() < 0.4) return caps[Math.floor(Math.random() * caps.length)];
+    return moves[Math.floor(Math.random() * moves.length)];
   }
-  return best;
+
+  const deadline = performance.now() + L.budget;
+  const state = { nodes: 0, aborted: false };
+  const scored = [];
+  moves.sort((a, b) => (b.captured ? VAL[b.captured] : 0) - (a.captured ? VAL[a.captured] : 0));
+  for (const m of moves) {
+    g.move(m);
+    let v;
+    if (L.depth === 1) v = botSign * evaluate(g);
+    else v = -search(g, L.depth - 1, -Infinity, Infinity, deadline, state);
+    g.undo();
+    scored.push([m, v]);
+    if (state.aborted) break;
+  }
+  if (!scored.length) return moves[0];
+  scored.sort((a, b) => b[1] - a[1]);
+  const best = scored[0][1];
+  const slack = L.id === 'beginner' ? 40 : 12;
+  const near = scored.filter((x) => best - x[1] <= slack);
+  return near[Math.floor(Math.random() * near.length)][0];
 }
 
 let pendingAnim = null;
@@ -472,13 +607,15 @@ function scheduleBot() {
   G.thinking = true;
   renderChrome();
   setTimeout(() => {
-    const mv = pickComputerMove(G.game, 1100);
+    const mv = pickMove(G.level);
     G.thinking = false;
     if (mv) {
       const done = G.game.move({ from: mv.from, to: mv.to, promotion: mv.promotion });
       if (done) {
         G.moves.push(done.san);
         G.lastMove = { from: done.from, to: done.to };
+        G.stats.moves = bump('chess.stat.moves');
+        paintStats();
         Sound.move(true);
         haptic('opp');
         pendingAnim = { from: done.from, to: done.to };
@@ -488,7 +625,7 @@ function scheduleBot() {
     if (end) { G.over = end; Sound.over(false); haptic('over'); showEnd(); }
     render();
     if (pendingAnim) { animateMove(pendingAnim.from, pendingAnim.to); pendingAnim = null; }
-  }, 110);
+  }, 90);
 }
 
 /* ---------- rooms ---------- */
@@ -562,11 +699,12 @@ function startRoom(code, mode) {
   G.over = null;
   G.startedAt = Date.now();
   G.game = new Chess();
-  G.lastMovesHTML = null; G.lastStatus = null;
+  G.movesSig = null; G.bannerSig = null;
   showScreen('game');
   setText(el('topTag'), 'room ' + code);
   history.replaceState(null, '', '#room=' + code);
   render();
+  Sound.musicStart();
   clearInterval(G.pollTimer); clearInterval(G.pingTimer);
   G.pollTimer = setInterval(pollOnce, POLL_MS);
   G.pingTimer = setInterval(() => {
@@ -591,9 +729,9 @@ async function createRoom() {
       hostCid: G.cid, hostSeen: now, guestCid: '', guestSeen: 0, createdAt: now, seq: 0,
       state: JSON.stringify({ fen: new Chess().fen(), moves: [], lastMove: null, over: null, startedAt: now }),
     }, ['hostCid', 'hostSeen', 'guestCid', 'guestSeen', 'createdAt', 'seq', 'state']);
+    G.stats.rooms = bump('chess.stat.rooms');
+    paintStats();
     startRoom(code, 'host');
-    el('status').innerHTML = `Room <b>${code}</b> is ready. Send this code to the other player.`;
-    G.lastStatus = el('status').innerHTML;
   } catch (e) {
     toast('Could not create a room. Check the connection and try again.');
   } finally {
@@ -626,6 +764,7 @@ async function joinRoom(code) {
 }
 
 function leaveRoom() {
+  Sound.musicStop();
   clearInterval(G.pollTimer); clearInterval(G.pingTimer);
   G.pollTimer = G.pingTimer = null;
   G.room = null;
@@ -642,7 +781,7 @@ function showScreen(name) {
   other.classList.remove('show');
   target.classList.remove('hidden');
   target.classList.remove('show');
-  void target.offsetWidth;      // restart the entrance animation without a reflow of the board
+  void target.offsetWidth;
   target.classList.add('show');
 }
 
@@ -653,37 +792,105 @@ function goHome() {
   G.sel = null; G.legal = [];
   G.game = new Chess();
   G.moves = []; G.lastMove = null; G.orient = 'w';
-  G.lastMovesHTML = null; G.lastStatus = null;
+  G.movesSig = null; G.bannerSig = null;
   showScreen('home');
-  setText(el('topTag'), 'offline & rooms');
+  Sound.musicStop();
+  setText(el('topTag'), 'pick a design');
   el('endModal').classList.remove('show');
 }
 
-function startOffline(vsComputer) {
+function startOffline(vsComputer, level) {
+  if (level) { G.level = level; try { localStorage.setItem('chess.level', level); } catch (e) {} }
   G.mode = vsComputer ? 'computer' : 'offline';
   G.myColor = 'w';
   G.orient = 'w';
   G.game = new Chess();
   G.moves = []; G.lastMove = null; G.over = null; G.sel = null; G.legal = [];
   G.room = null;
-  G.lastMovesHTML = null; G.lastStatus = null;
+  G.movesSig = null; G.bannerSig = null;
   clearInterval(G.pollTimer); clearInterval(G.pingTimer);
   showScreen('game');
-  setText(el('topTag'), vsComputer ? 'vs computer' : 'offline');
+  setText(el('topTag'), vsComputer ? 'computer · ' + G.level : 'offline');
   history.replaceState(null, '', location.pathname);
   render();
+  Sound.musicStart();
+}
+
+/* ---------- small UI bits ---------- */
+function paintStats() {
+  setText(el('statMoves'), String(G.stats.moves));
+  setText(el('statRooms'), String(G.stats.rooms));
+}
+function paintToggles() {
+  const s = el('btnSound'), h = el('btnHaptic'), c = el('chipSound');
+  setText(s, G.soundOn ? '♪' : '✕');
+  s.classList.toggle('off', !G.soundOn);
+  h.classList.toggle('off', !G.hapticsOn);
+  c.classList.toggle('off', !G.soundOn);
+  setText(el('chipSoundLabel'), 'Sound ' + (G.soundOn ? 'on' : 'off'));
+}
+
+function buildHero() {
+  const art = el('heroArt');
+  art.innerHTML = '';
+  for (let i = 0; i < 16; i++) {
+    const r = Math.floor(i / 4), c = i % 4;
+    const d = document.createElement('div');
+    d.className = 'hc ' + ((r + c) % 2 === 0 ? 'l' : 'd');
+    art.appendChild(d);
+  }
+  const k = document.createElement('div');
+  k.className = 'heroKing';
+  k.textContent = '♞';
+  art.appendChild(k);
 }
 
 /* ---------- wiring ---------- */
-el('btnOffline').addEventListener('click', () => startOffline(false));
-el('btnComputer').addEventListener('click', () => startOffline(true));
+function renderLevelButtons() {
+  const box = el('levelBtns');
+  box.innerHTML = '';
+  for (const L of LEVELS) {
+    const b = document.createElement('button');
+    b.className = 'btn';
+    b.innerHTML = `<span class="ico">${L.id === 'easy' ? '·' : L.id === 'beginner' ? '··' : L.id === 'amateur' ? '···' : '····'}</span>
+      <span>${L.name}<small>${L.desc}</small></span>`;
+    b.addEventListener('click', () => {
+      el('playModal').classList.remove('show');
+      startOffline(true, L.id);
+    });
+    box.appendChild(b);
+  }
+}
+
+el('btnPlay').addEventListener('click', () => { renderLevelButtons(); el('playModal').classList.add('show'); });
+el('playCancel').addEventListener('click', () => el('playModal').classList.remove('show'));
+el('btnOffline').addEventListener('click', () => { el('playModal').classList.remove('show'); startOffline(false); });
+
+function setAv(msg) { setText(el('avStatus'), msg); }
+el('btnTestSound').addEventListener('click', () => {
+  Sound.unlock();
+  Sound.testTone();
+  setTimeout(() => {
+    const st = Sound.state();
+    setAv(st === 'running' ? 'Sound: playing now, audio is running.'
+      : st === 'suspended' ? 'Sound: blocked by the browser. Tap the test again.'
+      : st === 'none' ? 'Sound: this browser has no Web Audio, so there can be no sound.'
+      : 'Sound: audio state is ' + st + '.');
+  }, 260);
+});
+el('btnTestVibe').addEventListener('click', () => {
+  if (typeof navigator.vibrate !== 'function') { setAv('Vibration: this browser has no vibration API, so the phone cannot buzz from a web page.'); return; }
+  const ok = navigator.vibrate([40, 80, 40]);
+  setAv(ok ? 'Vibration: sent. If you felt nothing, the phone is in silent mode or has touch vibration turned off.'
+    : 'Vibration: the phone refused it. That is silent mode, or vibration turned off for the browser.');
+});
 el('btnCreate').addEventListener('click', createRoom);
 el('btnJoin').addEventListener('click', () => joinRoom(el('joinCode').value));
 el('joinCode').addEventListener('input', (e) => {
   e.target.value = e.target.value.toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 6);
 });
 el('joinCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinRoom(el('joinCode').value); });
-el('btnFlip').addEventListener('click', () => { G.orient = G.orient === 'w' ? 'b' : 'w'; render(); });
+el('btnFlip').addEventListener('click', () => { G.orient = G.orient === 'w' ? 'b' : 'w'; G.ranksSig = null; render(); });
 el('btnUndo').addEventListener('click', () => {
   if (G.mode === 'host' || G.mode === 'guest' || G.over) return;
   const times = G.mode === 'computer' ? 2 : 1;
@@ -712,15 +919,6 @@ el('endHome').addEventListener('click', () => {
   el('endModal').classList.remove('show');
   goHome();
 });
-
-/* sound + haptic toggles */
-function paintToggles() {
-  const s = el('btnSound'), h = el('btnHaptic');
-  setText(s, 'Sound ' + (G.soundOn ? 'on' : 'off'));
-  setText(h, 'Vibrate ' + (G.hapticsOn ? 'on' : 'off'));
-  s.classList.toggle('off', !G.soundOn);
-  h.classList.toggle('off', !G.hapticsOn);
-}
 el('btnSound').addEventListener('click', () => {
   G.soundOn = !G.soundOn; setPref('chess.sound', G.soundOn); paintToggles();
   if (G.soundOn) { Sound.unlock(); Sound.move(); }
@@ -729,8 +927,19 @@ el('btnHaptic').addEventListener('click', () => {
   G.hapticsOn = !G.hapticsOn; setPref('chess.haptics', G.hapticsOn); paintToggles();
   if (G.hapticsOn) haptic('move');
 });
+el('chipSound').addEventListener('click', () => el('btnSound').click());
 
-/* one delegated pointerdown for the board: no 64 listeners, no click delay */
+el('bottomNav').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-nav]');
+  if (!b) return;
+  const go = b.dataset.nav;
+  for (const x of el('bottomNav').children) x.classList.toggle('on', x === b);
+  if (go === 'play') { el('playModal').classList.add('show'); }
+  else if (go === 'rooms') el('secRooms').scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+  else if (go === 'themes') el('secThemes').scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+  else if (go === 'sound') el('btnSound').click();
+});
+
 el('board').addEventListener('pointerdown', (e) => {
   const cell = e.target.closest('.sq');
   if (!cell) return;
@@ -738,13 +947,22 @@ el('board').addEventListener('pointerdown', (e) => {
   Sound.unlock();
   onSquare(Number(cell.dataset.row), Number(cell.dataset.col));
 });
-
-/* unlock audio on the very first tap anywhere (phones need a gesture) */
 document.addEventListener('pointerdown', () => Sound.unlock(), { capture: true, once: true });
 
 G.cid = cid();
 G.soundOn = pref('chess.sound', true);
 G.hapticsOn = pref('chess.haptics', true);
+G.stats = { moves: num('chess.stat.moves'), rooms: num('chess.stat.rooms') };
+try { G.theme = localStorage.getItem('chess.theme') || 'pixel'; } catch (e) {}
+if (!THEMES.some((t) => t.id === G.theme)) G.theme = 'pixel';
+document.documentElement.dataset.theme = G.theme;
+setText(el('heroTitle'), (THEMES.find((t) => t.id === G.theme) || THEMES[0]).name);
+buildHero();
+setText(el('buildStamp'), 'build ' + BUILD);
+try { G.level = localStorage.getItem('chess.level') || 'amateur'; } catch (e) {}
+if (!LEVELS.some((l) => l.id === G.level)) G.level = 'amateur';
+renderThemeCards();
+paintStats();
 paintToggles();
 
 const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
