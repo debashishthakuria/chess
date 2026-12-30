@@ -7,7 +7,7 @@ const POLL_MS = 1000;
 const PING_MS = 8000;
 const PRESENT_MS = 22000;
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = '11';
+const BUILD = '12';
 
 const el = (id) => document.getElementById(id);
 const setText = (n, v) => { if (n && n.textContent !== v) n.textContent = v; };
@@ -410,6 +410,7 @@ function renderChrome() {
   else if (G.game.isCheck()) note = 'Check.';
   else if (online) note = turn === G.myColor ? 'Your move.' : 'Their move.';
   else if (G.mode === 'computer') note = turn === 'w' ? 'Your move.' : 'Robot is thinking.';
+  else note = (turn === 'w' ? 'White' : 'Black') + ' to move.';
   if (el('status').textContent !== note) el('status').textContent = note;
 
   if (online) {
