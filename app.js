@@ -7,7 +7,7 @@ const POLL_MS = 1000;
 const PING_MS = 8000;
 const PRESENT_MS = 22000;
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = '10';
+const BUILD = '11';
 
 const el = (id) => document.getElementById(id);
 const setText = (n, v) => { if (n && n.textContent !== v) n.textContent = v; };
@@ -409,6 +409,7 @@ function renderChrome() {
   else if (G.thinking) note = 'Thinking…';
   else if (G.game.isCheck()) note = 'Check.';
   else if (online) note = turn === G.myColor ? 'Your move.' : 'Their move.';
+  else if (G.mode === 'computer') note = turn === 'w' ? 'Your move.' : 'Robot is thinking.';
   if (el('status').textContent !== note) el('status').textContent = note;
 
   if (online) {
@@ -831,6 +832,7 @@ function paintSettings() {
 }
 
 /* ---------- wiring ---------- */
+const on = (id, ev, fn) => { const n = el(id); if (n) n.addEventListener(ev, fn); };
 el('goComputer').addEventListener('click', () => openSheet('computer'));
 el('goOffline').addEventListener('click', () => openSheet('offline'));
 el('goCreate').addEventListener('click', () => openSheet('room'));
@@ -851,7 +853,7 @@ el('sheetTheme').addEventListener('click', () => { G.afterTheme = 'sheet'; close
 el('roomTheme').addEventListener('click', () => { G.afterTheme = 'room'; closeSheets(); showScreen('themes'); });
 el('roomStart').addEventListener('click', createRoom);
 el('roomCancel').addEventListener('click', closeSheets);
-el('themesBack').addEventListener('click', () => showScreen('home'));
+const themesBack = el('themesBack'); if (themesBack) themesBack.addEventListener('click', () => showScreen('home'));
 el('endNew').addEventListener('click', () => { closeSheets(); startGame(G.mode === 'computer' ? 'computer' : 'offline'); });
 el('endHome').addEventListener('click', goHome);
 
