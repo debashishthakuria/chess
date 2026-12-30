@@ -10,7 +10,7 @@ const POLL_MS = 1000;
 const PING_MS = 8000;
 const PRESENT_MS = 22000;
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = '5';
+const BUILD = '6';
 
 const el = (id) => document.getElementById(id);
 
@@ -706,6 +706,7 @@ function startRoom(code, mode) {
   G.startedAt = Date.now();
   G.game = new Chess();
   G.movesSig = null; G.bannerSig = null;
+  closeModals();
   showScreen('game');
   setText(el('topTag'), 'room ' + code);
   history.replaceState(null, '', '#room=' + code);
@@ -779,6 +780,13 @@ function leaveRoom() {
 }
 
 /* ---------- screens ---------- */
+function closeModals() {
+  for (const id of ['playModal', 'themeModal', 'promoModal', 'endModal']) {
+    const m = el(id);
+    if (m) m.classList.remove('show');
+  }
+}
+
 function showScreen(name) {
   const home = el('home'), game = el('game');
   const target = name === 'game' ? game : home;
@@ -800,6 +808,7 @@ function goHome() {
   G.moves = []; G.lastMove = null; G.orient = 'w';
   G.movesSig = null; G.bannerSig = null;
   showScreen('home');
+  closeModals();
   Sound.musicStop();
   setText(el('topTag'), 'pick a design');
   el('endModal').classList.remove('show');
@@ -815,6 +824,7 @@ function startOffline(vsComputer, level) {
   G.room = null;
   G.movesSig = null; G.bannerSig = null;
   clearInterval(G.pollTimer); clearInterval(G.pingTimer);
+  closeModals();
   showScreen('game');
   setText(el('topTag'), vsComputer ? 'computer · ' + G.level : 'offline');
   history.replaceState(null, '', location.pathname);
