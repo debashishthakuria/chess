@@ -7,7 +7,7 @@ const POLL_MS = 1000;
 const PING_MS = 8000;
 const PRESENT_MS = 22000;
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = '13';
+const BUILD = '14';
 
 const el = (id) => document.getElementById(id);
 const setText = (n, v) => { if (n && n.textContent !== v) n.textContent = v; };
@@ -389,14 +389,18 @@ function renderChrome() {
     el('stripMe').classList.toggle('turn', turn === 'w' && !G.over);
     el('stripOpp').classList.toggle('turn', turn === 'b' && !G.over);
   } else {
-    setText(el('meName'), 'White');
-    setText(el('meMeta'), 'Player 1');
-    setAvatar(el('meAv'), 'wN');
-    setText(el('oppName'), 'Black');
-    setText(el('oppMeta'), 'Player 2');
-    setAvatar(el('oppAv'), 'bN');
-    el('stripMe').classList.toggle('turn', turn === 'w' && !G.over);
-    el('stripOpp').classList.toggle('turn', turn === 'b' && !G.over);
+    // two players, one phone: the board turns to face whoever is to move,
+    // so the strips follow the board instead of the other way round
+    const bot = G.orient;
+    const top = bot === 'w' ? 'b' : 'w';
+    setText(el('meName'), bot === 'w' ? 'White' : 'Black');
+    setText(el('meMeta'), bot === 'w' ? 'Player 1' : 'Player 2');
+    setAvatar(el('meAv'), bot + 'N');
+    setText(el('oppName'), top === 'w' ? 'White' : 'Black');
+    setText(el('oppMeta'), top === 'w' ? 'Player 1' : 'Player 2');
+    setAvatar(el('oppAv'), top + 'N');
+    el('stripMe').classList.toggle('turn', turn === bot && !G.over);
+    el('stripOpp').classList.toggle('turn', turn === top && !G.over);
   }
   setText(el('topTag'), online ? 'room ' + G.room : (G.mode === 'computer' ? 'vs robot' : 'two players'));
   renderMoves();
@@ -437,6 +441,21 @@ function animateMove(from, to) {
     pc.style.transform = 'translate(0,0)';
     setTimeout(() => { pc.style.transition = ''; pc.style.transform = ''; }, 170);
   });
+}
+
+/* Two players on one phone: after the move has been seen, turn the board
+   to face the player whose turn it now is. */
+let flipTimer = 0;
+function autoFlip() {
+  clearTimeout(flipTimer);
+  if (G.mode !== 'offline' || G.over) return;
+  flipTimer = setTimeout(() => {
+    if (G.mode !== 'offline' || G.over) return;
+    const t = G.game.turn();
+    if (G.orient === t) return;
+    G.orient = t;
+    render();
+  }, 190);
 }
 
 /* ---------- play ---------- */
@@ -493,6 +512,7 @@ function playMove(from, to, promotion) {
   if (mv.captured) { Sound.capture(); haptic('capture'); } else { Sound.move(); haptic('move'); }
   finishTurn();
   animateMove(mv.from, mv.to);
+  autoFlip();
   if (!G.soundWarned && Sound.state() === 'suspended') {
     G.soundWarned = true;
     toast('Sound is blocked until you tap the page once.');
@@ -753,6 +773,7 @@ function startGame(kind, level) {
   G.mode = kind === 'computer' ? 'computer' : 'offline';
   G.lastMode = kind;
   if (level) G.pendingLevel = level;
+  clearTimeout(flipTimer);
   G.myColor = 'w';
   G.orient = 'w';
   G.game = new Chess();
@@ -769,6 +790,7 @@ function startGame(kind, level) {
 }
 
 function goHome() {
+  clearTimeout(flipTimer);
   G.mode = 'home';
   G.over = null; G.thinking = false; G.sel = null; G.legal = [];
   G.game = new Chess();
@@ -819,6 +841,8 @@ el('btnUndo').addEventListener('click', () => {
   const times = G.mode === 'computer' ? 2 : 1;
   for (let i = 0; i < times; i++) { if (G.game.undo()) G.moves.pop(); }
   G.lastMove = null; G.sel = null; G.legal = [];
+  clearTimeout(flipTimer);
+  if (G.mode === 'offline') G.orient = G.game.turn();
   render();
 });
 el('btnFlip').addEventListener('click', () => { G.orient = G.orient === 'w' ? 'b' : 'w'; render(); });
