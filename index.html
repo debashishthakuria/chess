@@ -10,7 +10,7 @@
   :root{
     --bg:#171533; --card:#221f45; --card2:#2b2755; --line:#332e5e;
     --text:#f4f2ff; --muted:#a6a1c8; --accent:#f5c451; --onAccent:#201b00;
-    --sqL:#cfc9e6; --sqD:#6b64a8; --btn:#221f45;
+    --sqL:#cfc9e6; --sqD:#6b64a8; --btn:#221f45; --accSoft:rgba(245,196,81,.16);
     --radius:20px; --radiusSm:14px; --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     --shadow:0 10px 24px rgba(10,8,30,.35);
   }
@@ -18,13 +18,13 @@
   [data-theme="paper"]{
     --bg:#f6f4fb; --card:#ffffff; --card2:#f0edf9; --line:#e4dff2;
     --text:#211d3b; --muted:#6f6a8f; --accent:#f0a93b; --onAccent:#2a1d00;
-    --sqL:#f1ecf9; --sqD:#a9a2cf; --btn:#ffffff;
+    --sqL:#f1ecf9; --sqD:#a9a2cf; --btn:#ffffff; --accSoft:rgba(240,169,59,.18);
     --shadow:0 10px 24px rgba(60,50,110,.12);
   }
   [data-theme="clay"]{
     --bg:#1f1713; --card:#2b201a; --card2:#362a22; --line:#41312a;
     --text:#f7ede4; --muted:#b39c8c; --accent:#e8a13c; --onAccent:#2a1600;
-    --sqL:#e8d6bf; --sqD:#a97b56; --btn:#2b201a;
+    --sqL:#e8d6bf; --sqD:#a97b56; --btn:#2b201a; --accSoft:rgba(232,161,60,.18);
     --shadow:0 10px 24px rgba(0,0,0,.35);
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
@@ -36,28 +36,37 @@
   header{width:100%; max-width:520px; padding:18px 16px 6px; display:flex; align-items:center; justify-content:space-between}
   h1{margin:0; font-size:20px; font-weight:700; letter-spacing:-.01em}
   .tag{font-size:13px; color:var(--muted)}
+  body.nohdr header{display:none}
   .screen{display:none}
   .screen.show{display:block; animation:fade 160ms ease both}
   @keyframes fade{from{opacity:0; transform:translateY(3px)} to{opacity:1; transform:none}}
   .hidden{display:none !important}
 
   /* home */
-  .hello{background:var(--card); border-radius:var(--radius); padding:18px; margin:8px 0 16px; box-shadow:var(--shadow)}
-  .hello b{display:block; font-size:19px; font-weight:700; line-height:1.25}
-  .hello span{display:block; font-size:14px; color:var(--muted); margin-top:6px; line-height:1.45}
-  .tiles{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px}
-  .tile{background:var(--card); border:0; border-radius:var(--radius); padding:16px 14px; text-align:left;
-    font-family:inherit; color:var(--text); cursor:pointer; box-shadow:var(--shadow); min-height:104px;
-    display:flex; flex-direction:column; justify-content:space-between}
-  .tile .ic{font-size:22px; line-height:1}
-  .tile b{display:block; font-size:15.5px; font-weight:600; margin-top:10px}
-  .tile small{display:block; font-size:12.5px; color:var(--muted); margin-top:3px; font-weight:400}
-  .tile.wide{grid-column:1 / -1; min-height:76px; flex-direction:row; align-items:center; justify-content:flex-start; gap:14px}
-  .tile.wide b{margin:0}
-  .play{width:100%; margin:2px 0 14px; padding:20px; border:0; border-radius:var(--radius);
-    background:var(--accent); color:var(--onAccent); font-family:inherit; font-size:18px; font-weight:800;
-    letter-spacing:.14em; text-transform:uppercase; cursor:pointer; box-shadow:var(--shadow)}
-  .play:active{transform:scale(.995)}
+  .hero{position:relative; border-radius:24px; overflow:hidden; margin:4px 0 14px; aspect-ratio:16/9;
+    background:#171533 url('art/hero.jpg') center/cover no-repeat; box-shadow:var(--shadow)}
+  .hero::after{content:""; position:absolute; inset:0;
+    background:linear-gradient(to top,rgba(10,8,26,.9) 2%,rgba(10,8,26,.35) 40%,rgba(10,8,26,0) 70%)}
+  .hero .ht{position:absolute; left:18px; right:18px; bottom:14px; z-index:1}
+  .hero .ht b{display:block; font-size:27px; font-weight:800; letter-spacing:-.02em; color:#fff; line-height:1.1}
+  .hero .ht span{display:block; margin-top:5px; font-size:14px; line-height:1.4; color:#ded9f5}
+  .big{display:flex; align-items:center; gap:14px; width:100%; border:0; border-radius:20px; padding:13px 15px;
+    font-family:inherit; color:var(--text); background:var(--card); box-shadow:var(--shadow); cursor:pointer;
+    min-height:76px; text-align:left; margin-bottom:12px}
+  .big .gl{width:48px; height:48px; border-radius:15px; background:var(--accSoft); flex:0 0 auto; padding:6px}
+  .big .lb{flex:1; min-width:0}
+  .big .lb b{display:block; font-size:17px; font-weight:700}
+  .big .lb small{display:block; font-size:13px; color:var(--muted); margin-top:2px}
+  .big .ch{font-size:22px; color:var(--muted); margin-right:2px}
+  .big.pri{background:var(--accent); color:var(--onAccent); min-height:84px}
+  .big.pri .gl{background:rgba(0,0,0,.13)}
+  .big.pri .lb b{font-size:18.5px}
+  .big.pri .lb small{color:rgba(30,24,0,.62)}
+  .big.pri .ch{color:rgba(30,24,0,.5)}
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px}
+  .two .big{margin:0; min-height:106px; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:10px; padding:14px}
+  .two .big .lb b{font-size:16px}
+  .big:active{transform:scale(.99)}
 
   /* bottom bar */
   .bar{display:flex; gap:8px; justify-content:space-around; background:var(--card); border-radius:var(--radius);
@@ -72,8 +81,8 @@
   .strips{display:flex; flex-direction:column; gap:10px; margin:6px 0 12px}
   .strip{display:flex; align-items:center; gap:12px; background:var(--card); border-radius:var(--radiusSm);
     padding:10px 14px; box-shadow:var(--shadow)}
-  .strip .av{width:38px; height:38px; border-radius:50%; background:var(--card2); display:flex;
-    align-items:center; justify-content:center; font-size:15px; font-weight:700; color:var(--accent)}
+  .strip .av{width:42px; height:42px; border-radius:50%; background:var(--card2); display:flex; flex:0 0 auto;
+    align-items:center; justify-content:center; padding:5px}
   .strip .nm{flex:1; min-width:0}
   .strip .nm b{display:block; font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .strip .nm span{display:block; font-size:12.5px; color:var(--muted); margin-top:1px}
@@ -88,13 +97,21 @@
   .sq.sel::after{opacity:1; background:rgba(255,225,120,.45)}
   .sq.last::after{opacity:1; background:rgba(245,196,81,.35)}
   .sq.chk::after{opacity:1; background:radial-gradient(circle, rgba(210,60,60,.85) 10%, rgba(210,60,60,.25) 58%, transparent 74%)}
-  .sq .pc{position:absolute; inset:4%; z-index:2; pointer-events:none; will-change:transform}
+  .sq .pc{position:absolute; inset:5%; z-index:2; pointer-events:none; will-change:transform}
   .sq .pc svg{width:100%; height:100%; display:block}
   .ov{position:absolute; inset:0; z-index:3; pointer-events:none}
   .ov.dot::after{content:""; position:absolute; left:50%; top:50%; width:22%; height:22%;
     transform:translate(-50%,-50%); border-radius:50%; background:rgba(20,20,40,.30)}
   .ov.cap::after{content:""; position:absolute; inset:6%; border-radius:50%; border:4px solid rgba(210,60,60,.85)}
   .note{margin:12px 2px 0; font-size:13.5px; color:var(--muted); line-height:1.45; min-height:18px; text-align:center}
+
+  /* pieces: one generated sprite, 6 across x 2 down */
+  .pi{display:block; width:100%; height:100%; background-image:url('art/pieces.png');
+    background-size:600% 200%; background-repeat:no-repeat; background-position:var(--px,0%) var(--py,0%)}
+  .pi.wP{--px:0%;--py:0%}    .pi.wN{--px:20%;--py:0%}   .pi.wB{--px:40%;--py:0%}
+  .pi.wR{--px:60%;--py:0%}   .pi.wQ{--px:80%;--py:0%}   .pi.wK{--px:100%;--py:0%}
+  .pi.bP{--px:0%;--py:100%}  .pi.bN{--px:20%;--py:100%} .pi.bB{--px:40%;--py:100%}
+  .pi.bR{--px:60%;--py:100%} .pi.bQ{--px:80%;--py:100%} .pi.bK{--px:100%;--py:100%}
 
   /* sheets */
   .sheet{position:fixed; inset:0; background:rgba(8,6,22,.55); display:none; align-items:flex-end; justify-content:center; z-index:50}
@@ -155,8 +172,8 @@
     z-index:60; max-width:86vw; text-align:center}
   .toast.show{opacity:1}
   .promo{display:grid; grid-template-columns:repeat(4,1fr); gap:10px}
-  .promo button{background:var(--card); border:0; border-radius:12px; padding:8px; cursor:pointer}
-  .promo svg{width:100%; height:auto}
+  .promo button{background:var(--card); border:0; border-radius:12px; padding:10px; cursor:pointer; aspect-ratio:1/1}
+  .promo .pi{height:auto; aspect-ratio:1/1}
   .mvrow{display:flex; gap:10px; padding:8px 12px; border-radius:10px; font-size:14px}
   .mvrow:nth-child(odd){background:var(--card)}
   .mvrow .n{min-width:22px; color:var(--muted)}
@@ -172,29 +189,36 @@
 
   <!-- HOME -->
   <section id="home" class="screen show">
-    <div class="hello">
-      <b>Ready for a game?</b>
-      <span id="helloNote">Play the computer, play a friend on this phone, or open a room.</span>
+    <div class="hero">
+      <div class="ht">
+        <b>Chess</b>
+        <span id="helloNote">Play the robot, a friend, or open a room.</span>
+      </div>
     </div>
-    <div class="tiles">
-      <button class="tile" id="goComputer">
-        <span class="ic">♟</span>
-        <span><b>Play vs Robot</b><small>Four levels</small></span>
+
+    <button class="big pri" id="goComputer">
+      <span class="gl"><i class="pi bN"></i></span>
+      <span class="lb"><b>Play vs Robot</b><small>Four levels</small></span>
+      <span class="ch">›</span>
+    </button>
+
+    <div class="two">
+      <button class="big" id="goOffline">
+        <span class="gl"><i class="pi wN"></i></span>
+        <span class="lb"><b>Two players</b><small>One phone</small></span>
       </button>
-      <button class="tile" id="goOffline">
-        <span class="ic">👥</span>
-        <span><b>Two players</b><small>One phone</small></span>
-      </button>
-      <button class="tile" id="goCreate">
-        <span class="ic">＋</span>
-        <span><b>Create room</b><small>Get a code</small></span>
-      </button>
-      <button class="tile" id="goJoin">
-        <span class="ic">#</span>
-        <span><b>Join room</b><small>Type a code</small></span>
+      <button class="big" id="goCreate">
+        <span class="gl"><i class="pi wK"></i></span>
+        <span class="lb"><b>Create room</b><small>Get a code</small></span>
       </button>
     </div>
-    <button class="play" id="btnPlay">Play</button>
+
+    <button class="big" id="goJoin">
+      <span class="gl"><i class="pi bP"></i></span>
+      <span class="lb"><b>Join a room</b><small>Type a six-letter code</small></span>
+      <span class="ch">›</span>
+    </button>
+
     <div class="bar" id="nav">
       <button data-go="home" class="on"><i>⌂</i>Play</button>
       <button data-go="themes"><i>◧</i>Designs</button>
@@ -228,7 +252,7 @@
 
   <!-- DESIGNS -->
   <section id="themes" class="screen">
-    <p class="note2" style="margin:8px 2px 16px">A design changes the board colours and the pieces. The game is the same.</p>
+    <p class="note2" style="margin:8px 2px 16px">A design changes the board and app colours. The game is the same.</p>
     <div id="themeList"></div>
     <div class="bar" id="navThemes">
       <button data-go="home"><i>⌂</i>Play</button>
@@ -321,6 +345,6 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<script type="module" src="app.js?v=12"></script>
+<script type="module" src="app.js?v=13"></script>
 </body>
 </html>

@@ -7,73 +7,29 @@ const POLL_MS = 1000;
 const PING_MS = 8000;
 const PRESENT_MS = 22000;
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = '12';
+const BUILD = '13';
 
 const el = (id) => document.getElementById(id);
 const setText = (n, v) => { if (n && n.textContent !== v) n.textContent = v; };
 
 /* ============================================================
-   Pieces: drawn for this game, one set per design.
-   Each is a flat silhouette built from the same six shapes with
-   a different weight, corner radius and palette per design.
+   Pieces: one generated pixel-art set, drawn from a sprite.
+   art/pieces.png is 6 across x 2 down: white row, black row,
+   in the order pawn, knight, bishop, rook, queen, king.
    ============================================================ */
-const STYLES = {
-  night: { light: '#fdfbff', dark: '#221d3d', lineLight: '#2b2550', lineDark: '#cfc9e6', sw: 3.2, r: 8 },
-  paper: { light: '#ffffff', dark: '#2b2550', lineLight: '#2b2550', lineDark: '#8f88b8', sw: 3.4, r: 4 },
-  clay: { light: '#fdf2e4', dark: '#4a2d1c', lineLight: '#a5502f', lineDark: '#f2d9c1', sw: 3.2, r: 1 },
-};
+const pieceHtml = (key) => (key ? `<i class="pi ${key}"></i>` : '');
 
-function shape(type, r) {
-  switch (type) {
-    case 'P':
-      return `<circle cx="50" cy="31" r="12.5"/>
-        <path d="M40 44 h20 l6 24 h-32 z"/>
-        <rect x="28" y="68" width="44" height="12" rx="${r}"/>`;
-    case 'R':
-      return `<path d="M30 20 h9 v7 h7 v-7 h8 v7 h7 v-7 h9 v15 h-40 z"/>
-        <rect x="39" y="35" width="22" height="33" rx="${r * 0.4}"/>
-        <rect x="28" y="68" width="44" height="12" rx="${r}"/>`;
-    case 'N':
-      return `<path d="M33 68c-4-13-1-24 8-30l4-8-2-9 9 6c9-4 17 1 19 9l11 5c3 2 2 7-2 8l-9 1c-1 8-4 14-8 18z"/>
-        <circle cx="55" cy="34" r="2.4" fill="none"/>`;
-    case 'B':
-      return `<path d="M50 14c12 11 18 21 18 30a18 18 0 0 1-36 0c0-9 6-19 18-30z"/>
-        <path d="M50 27 L60 37" fill="none" stroke-width="4"/>
-        <rect x="38" y="56" width="24" height="7" rx="${r * 0.5}"/>
-        <rect x="28" y="68" width="44" height="12" rx="${r}"/>`;
-    case 'Q':
-      return `<path d="M25 29 l10 16 7-20 8 20 8-20 7 20 10-16 3 25 h-56 z"/>
-        <circle cx="35" cy="27" r="3.4"/><circle cx="50" cy="23" r="3.4"/><circle cx="65" cy="27" r="3.4"/>
-        <rect x="34" y="54" width="32" height="10" rx="${r * 0.5}"/>
-        <rect x="28" y="68" width="44" height="12" rx="${r}"/>`;
-    case 'K':
-      return `<rect x="45.5" y="6" width="9" height="20" rx="2"/>
-        <rect x="37" y="12" width="26" height="8" rx="2"/>
-        <path d="M31 28 h38 l-5 17 h-28 z"/>
-        <rect x="36" y="45" width="28" height="11" rx="${r * 0.5}"/>
-        <rect x="28" y="68" width="44" height="12" rx="${r}"/>`;
-    default:
-      return '';
-  }
-}
-
-function pieceSvg(key) {
-  const theme = document.documentElement.dataset.theme || 'paper';
-  const st = STYLES[theme] || STYLES.paper;
-  const white = key[0] === 'w';
-  const fill = white ? st.light : st.dark;
-  const line = white ? st.lineLight : st.lineDark;
-  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-    <g fill="${fill}" stroke="${line}" stroke-width="${st.sw}" stroke-linejoin="round" stroke-linecap="round">
-      ${shape(key[1], st.r)}
-    </g></svg>`;
+function setAvatar(node, key) {
+  if (!node || node.dataset.av === key) return;
+  node.dataset.av = key;
+  node.innerHTML = pieceHtml(key);
 }
 
 /* ---------- designs ---------- */
 const THEMES = [
   { id: 'night', name: 'Night', desc: 'Deep navy, one warm accent.', sw: ['#6b64a8', '#cfc9e6', '#171533'] },
-  { id: 'paper', name: 'Paper', desc: 'Light and quiet, crisp pieces.', sw: ['#a9a2cf', '#f1ecf9', '#ffffff'] },
-  { id: 'clay', name: 'Clay', desc: 'Warm brown, terracotta pieces.', sw: ['#a97b56', '#e8d6bf', '#2b201a'] },
+  { id: 'paper', name: 'Paper', desc: 'Light and quiet.', sw: ['#a9a2cf', '#f1ecf9', '#ffffff'] },
+  { id: 'clay', name: 'Clay', desc: 'Warm brown and clay.', sw: ['#a97b56', '#e8d6bf', '#2b201a'] },
 ];
 
 /* ---------- state ---------- */
@@ -304,6 +260,7 @@ function showScreen(name) {
     node.classList.toggle('show', s === name);
   }
   G.screen = name;
+  document.body.classList.toggle('nohdr', name === 'home');
   for (const nav of document.querySelectorAll('.bar')) {
     for (const b of nav.querySelectorAll('button[data-go]')) b.classList.toggle('on', b.dataset.go === name);
   }
@@ -391,7 +348,7 @@ function render() {
     const pc = cell.children[0];
     if (pc.dataset.k !== key) {
       pc.dataset.k = key;
-      pc.innerHTML = key ? pieceSvg(key) : '';
+      pc.innerHTML = pieceHtml(key);
     }
     const ov = cell.children[1];
     const ovc = 'ov' + (targets.has(sq) ? (p ? ' cap' : ' dot') : '');
@@ -416,28 +373,28 @@ function renderChrome() {
   if (online) {
     setText(el('meName'), 'You');
     setText(el('meMeta'), G.myColor === 'w' ? 'White' : 'Black');
-    setText(el('meAv'), G.myColor === 'w' ? 'W' : 'B');
+    setAvatar(el('meAv'), G.myColor + 'N');
     setText(el('oppName'), 'Friend');
     setText(el('oppMeta'), (G.myColor === 'w' ? 'Black' : 'White') + (G.mode === 'host' ? (G.guestPresent ? '' : ' · not here') : (G.hostPresent ? '' : ' · not here')));
-    setText(el('oppAv'), G.myColor === 'w' ? 'B' : 'W');
+    setAvatar(el('oppAv'), (G.myColor === 'w' ? 'b' : 'w') + 'N');
     el('stripMe').classList.toggle('turn', turn === G.myColor && !G.over);
     el('stripOpp').classList.toggle('turn', turn !== G.myColor && !G.over);
   } else if (G.mode === 'computer') {
     setText(el('meName'), 'You');
     setText(el('meMeta'), 'White');
-    setText(el('meAv'), 'W');
+    setAvatar(el('meAv'), 'wN');
     setText(el('oppName'), 'Robot');
     setText(el('oppMeta'), 'Black · ' + G.pendingLevel);
-    setText(el('oppAv'), 'R');
+    setAvatar(el('oppAv'), 'bN');
     el('stripMe').classList.toggle('turn', turn === 'w' && !G.over);
     el('stripOpp').classList.toggle('turn', turn === 'b' && !G.over);
   } else {
     setText(el('meName'), 'White');
     setText(el('meMeta'), 'Player 1');
-    setText(el('meAv'), 'W');
+    setAvatar(el('meAv'), 'wN');
     setText(el('oppName'), 'Black');
     setText(el('oppMeta'), 'Player 2');
-    setText(el('oppAv'), 'B');
+    setAvatar(el('oppAv'), 'bN');
     el('stripMe').classList.toggle('turn', turn === 'w' && !G.over);
     el('stripOpp').classList.toggle('turn', turn === 'b' && !G.over);
   }
@@ -517,7 +474,7 @@ function askPromotion(from, to) {
   box.innerHTML = '';
   for (const t of ['q', 'r', 'b', 'n']) {
     const b = document.createElement('button');
-    b.innerHTML = pieceSvg(color + t.toUpperCase());
+    b.innerHTML = pieceHtml(color + t.toUpperCase());
     b.addEventListener('click', () => {
       el('promoSheet').classList.remove('show');
       playMove(from, to, t);
@@ -841,7 +798,6 @@ el('goJoin').addEventListener('click', () => { closeSheets(); el('joinSheet').cl
 el('joinCancel').addEventListener('click', closeSheets);
 el('btnMoves').addEventListener('click', () => { renderMoves(); el('movesSheet').classList.add('show'); });
 el('movesClose').addEventListener('click', () => el('movesSheet').classList.remove('show'));
-el('btnPlay').addEventListener('click', () => openSheet(G.lastMode));
 el('btnJoin').addEventListener('click', () => joinRoom(el('joinCode').value));
 el('joinCode').addEventListener('input', (e) => {
   e.target.value = e.target.value.toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 6);
