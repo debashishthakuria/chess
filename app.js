@@ -7,7 +7,7 @@ const POLL_MS = 1000;
 const PING_MS = 8000;
 const PRESENT_MS = 22000;
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = '14';
+const BUILD = '15';
 
 const el = (id) => document.getElementById(id);
 const setText = (n, v) => { if (n && n.textContent !== v) n.textContent = v; };
@@ -39,6 +39,7 @@ const G = {
   mode: 'home',
   myColor: 'w',
   orient: 'w',
+  face: 'w',
   room: null,
   seq: 0,
   moves: [],
@@ -354,6 +355,7 @@ function render() {
     const ovc = 'ov' + (targets.has(sq) ? (p ? ' cap' : ' dot') : '');
     if (ov.className !== ovc) ov.className = ovc;
   }
+  el('board').classList.toggle('rev', G.face === 'b');
   renderChrome();
 }
 
@@ -389,18 +391,15 @@ function renderChrome() {
     el('stripMe').classList.toggle('turn', turn === 'w' && !G.over);
     el('stripOpp').classList.toggle('turn', turn === 'b' && !G.over);
   } else {
-    // two players, one phone: the board turns to face whoever is to move,
-    // so the strips follow the board instead of the other way round
-    const bot = G.orient;
-    const top = bot === 'w' ? 'b' : 'w';
-    setText(el('meName'), bot === 'w' ? 'White' : 'Black');
-    setText(el('meMeta'), bot === 'w' ? 'Player 1' : 'Player 2');
-    setAvatar(el('meAv'), bot + 'N');
-    setText(el('oppName'), top === 'w' ? 'White' : 'Black');
-    setText(el('oppMeta'), top === 'w' ? 'Player 1' : 'Player 2');
-    setAvatar(el('oppAv'), top + 'N');
-    el('stripMe').classList.toggle('turn', turn === bot && !G.over);
-    el('stripOpp').classList.toggle('turn', turn === top && !G.over);
+    // two players, one phone: the board stays put, so White keeps the bottom
+    setText(el('meName'), 'White');
+    setText(el('meMeta'), 'Player 1');
+    setAvatar(el('meAv'), 'wN');
+    setText(el('oppName'), 'Black');
+    setText(el('oppMeta'), 'Player 2');
+    setAvatar(el('oppAv'), 'bN');
+    el('stripMe').classList.toggle('turn', turn === 'w' && !G.over);
+    el('stripOpp').classList.toggle('turn', turn === 'b' && !G.over);
   }
   setText(el('topTag'), online ? 'room ' + G.room : (G.mode === 'computer' ? 'vs robot' : 'two players'));
   renderMoves();
@@ -443,8 +442,9 @@ function animateMove(from, to) {
   });
 }
 
-/* Two players on one phone: after the move has been seen, turn the board
-   to face the player whose turn it now is. */
+/* Two players on one phone: the board and its colours never move. A moment
+   after the move has been seen, the pieces themselves turn round to face
+   the player whose turn it now is. */
 let flipTimer = 0;
 function autoFlip() {
   clearTimeout(flipTimer);
@@ -452,8 +452,8 @@ function autoFlip() {
   flipTimer = setTimeout(() => {
     if (G.mode !== 'offline' || G.over) return;
     const t = G.game.turn();
-    if (G.orient === t) return;
-    G.orient = t;
+    if (G.face === t) return;
+    G.face = t;
     render();
   }, 190);
 }
@@ -776,6 +776,7 @@ function startGame(kind, level) {
   clearTimeout(flipTimer);
   G.myColor = 'w';
   G.orient = 'w';
+  G.face = 'w';
   G.game = new Chess();
   G.moves = []; G.lastMove = null; G.over = null; G.sel = null; G.legal = [];
   G.room = null;
@@ -791,10 +792,11 @@ function startGame(kind, level) {
 
 function goHome() {
   clearTimeout(flipTimer);
+  G.face = 'w';
   G.mode = 'home';
   G.over = null; G.thinking = false; G.sel = null; G.legal = [];
   G.game = new Chess();
-  G.moves = []; G.lastMove = null; G.orient = 'w';
+  G.moves = []; G.lastMove = null; G.orient = 'w'; G.face = 'w';
   G.movesSig = null; G.sideSig = null;
   Sound.musicStop();
   closeSheets();
@@ -842,7 +844,7 @@ el('btnUndo').addEventListener('click', () => {
   for (let i = 0; i < times; i++) { if (G.game.undo()) G.moves.pop(); }
   G.lastMove = null; G.sel = null; G.legal = [];
   clearTimeout(flipTimer);
-  if (G.mode === 'offline') G.orient = G.game.turn();
+  if (G.mode === 'offline') G.face = G.game.turn();
   render();
 });
 el('btnFlip').addEventListener('click', () => { G.orient = G.orient === 'w' ? 'b' : 'w'; render(); });
